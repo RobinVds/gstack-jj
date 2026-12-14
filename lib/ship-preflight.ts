@@ -24,6 +24,7 @@ import { bindPreflightLedger, endClosedRun } from './ship-run-live';
 import { resolveStateRoot } from './state-root';
 import { bin, binAsync, carryNoneLines, firstLine, flagReader, gh, git, hostedOrigin, laneConcurrency, laneLine, lanes, mappedLanes, pregateStepTimeoutArgs, pregateTimeLimit, recordCiTimeout, releasePaths, Report, runLanes, shipPolicy, short, STEP_TIMEOUT_USAGE, stepBudget, stepTimeoutValid, type StepBudget } from './ship-bin-common';
 import { isWtreeCachePath } from './wtree-cache';
+import { currentBranch, jjRoot, jjRun, jjUpdateFromBase, vcs } from './jj';
 
 export const PREFLIGHT_HELP = `gstack-ship-preflight — /ship Steps 1-3 and Step 5's pregate and lanes in one call (ship/SKILL.md)
 
@@ -93,7 +94,8 @@ function shipRunClear(cwd: string, base: string, run: string | undefined, r: Rep
 
 function integrate(cwd: string, base: string, run: string | undefined, r: Report): boolean {
   const began = new Date().toISOString();
-  const branch = git(cwd, ['branch', '--show-current']).stdout.trim();
+  // gstack-jj: the branch is a bookmark; create it now so the name holds while ship adds commits (docs/JJ.md).
+  const branch = jjRoot(cwd) ? vcs(cwd, ['ensure-bookmark']).stdout.trim() : currentBranch(cwd, git(cwd, ['branch', '--show-current']).stdout);
   r.add(`BRANCH: ${branch || '(detached)'} base=${base}`);
   if (!branch || branch === base) { r.stop(`on the base branch (${branch || 'detached HEAD'}): ship from a feature branch`); return false; }
   if (!shipRunClear(cwd, base, run, r)) return false;
@@ -116,8 +118,8 @@ function integrate(cwd: string, base: string, run: string | undefined, r: Report
     r.stop(`untracked cache artifacts in the working tree (${short(untrackedCache, 8)}): Step 16 refuses uncommitted files outside release metadata; delete them, or add them to .gitignore or .git/info/exclude, then rerun`);
     return false;
   }
-  const fetch = git(cwd, ['fetch', 'origin', `+refs/heads/${base}:refs/remotes/origin/${base}`], 300_000);
-  if (fetch.status !== 0) { r.stop(`git fetch origin ${base} failed: ${firstLine(fetch.stderr)}; restore access first`); return false; }
+  const fetch = jjRoot(cwd) ? jjRun(cwd, ['git', 'fetch', '--remote', 'origin', '--branch', base]) : git(cwd, ['fetch', 'origin', `+refs/heads/${base}:refs/remotes/origin/${base}`], 300_000);
+  if (fetch.status !== 0) { r.stop(`${jjRoot(cwd) ? 'jj git' : 'git'} fetch origin ${base} failed: ${firstLine(fetch.stderr)}; restore access first`); return false; }
   const remoteHead = git(cwd, ['ls-remote', '--symref', 'origin', 'HEAD'], 60_000);
   if (remoteHead.status !== 0) { r.stop(`git ls-remote origin HEAD failed: ${firstLine(remoteHead.stderr)}; restore access first`); return false; }
   const head = /^ref: refs\/heads\/(\S+)\s+HEAD$/m.exec(remoteHead.stdout)?.[1] ?? defaultBaseBranch(cwd).branch;
@@ -223,6 +225,16 @@ function merge(cwd: string, base: string, r: Report): boolean {
     return false;
   }
   if (stampAtMerge) r.add('MERGE: skipped (queue_mode stamp-at-merge: the slot stamp merges the base; docs/ship-policy.md#ship-before-ready)');
+  else if (jjRoot(cwd)) {
+    // gstack-jj: rebase onto the fetched base instead of merging it (docs/JJ.md).
+    const u = jjUpdateFromBase(cwd, base);
+    if (u.conflicts.length) {
+      r.stop(`the rebase onto ${base}@origin left conflicts in ${short(u.conflicts, 8)} (jj change ids): resolve simple ones (VERSION, schema.rb, CHANGELOG ordering) yourself with \`jj new <change>\`, edit, \`jj squash\`; for complex or ambiguous ones ask (Step 3), then rerun`);
+      return false;
+    }
+    if (!u.ok) { r.stop(u.line); return false; }
+    r.add(u.line);
+  }
   else if (git(cwd, ['merge-base', '--is-ancestor', `origin/${base}`, 'HEAD']).status === 0) r.add('MERGE: up to date');
   else {
     const before = git(cwd, ['rev-parse', 'HEAD']).stdout.trim();
@@ -386,7 +398,7 @@ async function tests(cwd: string, base: string, list: { label: string; command: 
     const dispatch = profiles.map(p => canDispatch(cwd, `origin/${base}`, p));
     const workflows = [...new Set(profiles.filter((_, i) => dispatch[i]).map(p => p.workflow))];
     const pushOnly = [...new Set(profiles.filter((_, i) => !dispatch[i]).map(p => p.workflow))].filter(w => !workflows.includes(w));
-    const branch = git(cwd, ['branch', '--show-current']).stdout.trim() || '<branch>';
+    const branch = currentBranch(cwd, git(cwd, ['branch', '--show-current']).stdout) || '<branch>';
     const rerun = run.testsOnly ? 'rerun this command' : `rerun with --tests-only --base ${base} and the same --lane flags`;
     r.stop(`SHIP_LANE_NOT_CARRIED: ${lane} did not carry from a verified CI run at this tree, and preflight never starts a mapped lane on its own: nothing ran here (docs/troubleshooting.md#ship-lane-not-carried)`);
     if (workflows.length || !pushOnly.length) r.next(`commit and push this tree, then ${workflows.length ? workflows.map(w => `gh workflow run ${w} --ref ${branch}`).join(' and ') : 'run its CI workflow on the branch'} and gstack-ci-carry wait --base ${base}; once it prints CI_WAIT: green, ${rerun}`);

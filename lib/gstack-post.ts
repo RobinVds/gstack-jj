@@ -45,6 +45,7 @@ import { versionWidth } from "./version-source";
 import { securityFingerprints } from "./security-findings";
 import { approvalsGrantStopSpans } from "./approval-record";
 import { guardVorfluxComment } from "./vorflux-guard";
+import { currentBranch, jjBranch, jjRoot } from './jj';
 
 export const OPS = ["pr-comment", "issue-comment", "reply", "pr-title", "pr-body", "pr-create", "issue-create", "fold"] as const;
 export type Op = (typeof OPS)[number];
@@ -813,6 +814,8 @@ export function runPost(argv: string[], env: PostEnv, configBin = "gstack-config
   }
   try {
     const req = parseArgs(argv);
+    // gstack-jj: HEAD is detached under jj, so gh cannot infer the head branch; use the bookmark (docs/JJ.md).
+    if (req.op === "pr-create" && !req.head && jjRoot()) req.head = jjBranch(process.cwd(), { existing: true }) || undefined;
     if (req.op === "fold") {
       const policy = plainPolicy(env), folded = foldSections(readText(env, req.bodyFile!, "body"), policy === "invalid" ? [] : policy?.unfolded_headings);
       env.out(folded.endsWith("\n") ? folded : folded + "\n");
@@ -934,7 +937,7 @@ export function runPost(argv: string[], env: PostEnv, configBin = "gstack-config
       let head = req.head;
       if (req.op === "pr-create" && !head) {
         const b = env.run("git", ["branch", "--show-current"]);
-        head = b.status === 0 ? b.stdout.trim() : "";
+        head = currentBranch(process.cwd(), b.status === 0 ? b.stdout : "");
         if (!head) throw new UsageError("pr-create on Capy needs --head <branch> when HEAD is detached: the host's PR tool cannot infer it");
       }
       let dest = { repo: remote.segments.join("/"), host: remote.host };

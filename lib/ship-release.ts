@@ -42,6 +42,7 @@ import { receiptReviewAtHead } from './ship-receipt-depth';
 import { BIN_DIR } from './script-invocation';
 import { isWtreeCachePath } from './wtree-cache';
 import { bin, binAsync, carryLane, carryNoneLines, evidenceExempt, firstLine, flagReader, fragmentPath, git, laneLine, lanes, mappedLanes, openReadyReviewNumber, openReviewBody, pregateStepTimeoutArgs, pregateTimeLimit, recordCiTimeout, releasePaths, Report, runLanes, sh, shipPolicy, short, stampedFiles, STEP_TIMEOUT_USAGE, stepBudget, stepTimeoutValid } from './ship-bin-common';
+import { currentBranch, jjRoot, jjRun, syncJjGitView, vcs } from './jj';
 
 export const RELEASE_HELP = `gstack-ship-release — /ship Steps 12 and 15-17 (ship/SKILL.md)
 
@@ -207,7 +208,7 @@ function commitRelease(cwd: string, release: string[], trailer: string | undefin
   const meta = [...new Set(dirty.filter(e => release.includes(e.path)).map(e => e.path))];
   if (!meta.length) { r.add('COMMIT: nothing left to commit'); return true; }
   const toStage = [...new Set(dirty.filter(e => e.stageable && release.includes(e.path)).map(e => e.path))];
-  if (toStage.length) {
+  if (toStage.length && !jjRoot(cwd)) {
     const add = git(cwd, ['add', '--', ...toStage]);
     if (add.status !== 0) {
       r.stop(`git add of release metadata failed: ${firstLine(add.stderr || add.stdout) || `exit ${add.status}`}`);
@@ -216,7 +217,9 @@ function commitRelease(cwd: string, release: string[], trailer: string | undefin
   }
   const v = meta.includes('VERSION') && fs.existsSync(path.join(cwd, 'VERSION')) ? fs.readFileSync(path.join(cwd, 'VERSION'), 'utf8').trim() : null;
   const msg = `${v ? `chore: bump version and changelog (v${v})` : 'chore: changelog and TODOS'}${trailer ? `\n\n${trailer}` : ''}`;
-  const c = git(cwd, ['commit', '-q', '-m', msg]);
+  // gstack-jj: jj has no index; `jj commit <paths>` commits just the release metadata (docs/JJ.md).
+  const c = jjRoot(cwd) ? jjRun(cwd, ['commit', '-m', msg, '--', ...meta.map(m => `root-file:${JSON.stringify(m)}`)]) : git(cwd, ['commit', '-q', '-m', msg]);
+  if (jjRoot(cwd)) syncJjGitView(cwd);
   if (c.status !== 0) { r.stop(`release commit failed: ${firstLine(c.stderr || c.stdout)}`); return false; }
   r.add(`COMMIT: ${git(cwd, ['rev-parse', '--short=12', 'HEAD']).stdout.trim()} ${msg.split('\n')[0]} (${short(meta, 5)})`);
   return true;
@@ -517,7 +520,7 @@ export async function finish(argv: readonly string[], cwd: string): Promise<Repo
   recordFinishPlan(cwd, flag('--plan') ? plan.record : undefined);
   saveFinishReviewContext(cwd, argv);
   if (readRunRecord(cwd).kind === 'none') return r;
-  const branch = git(cwd, ['branch', '--show-current']).stdout.trim();
+  const branch = currentBranch(cwd, git(cwd, ['branch', '--show-current']).stdout);
   const explicitHost = parseGitHost(readHostFlag(argv).value);
   const listed = openReviewBody(cwd, branch, explicitHost);
   const ended = !listed.ok ? { line: `RUN_RECORD: kept (${listed.error}; finish removes a run record only when the PR/MR body names its run)` }
@@ -619,7 +622,7 @@ export async function accept(argv: readonly string[], cwd: string): Promise<Repo
   const base = flag('--base')!;
   const list = lanes(argv) as { label: string; command: string }[];
   const r = new Report();
-  const branch = git(cwd, ['branch', '--show-current']).stdout.trim();
+  const branch = currentBranch(cwd, git(cwd, ['branch', '--show-current']).stdout);
   if (!branch) return r.stop('detached HEAD: accept needs the feature branch');
   const head = git(cwd, ['rev-parse', 'HEAD']).stdout.trim();
   const remote = git(cwd, ['ls-remote', '--heads', 'origin', `refs/heads/${branch}`], 120_000);
@@ -724,7 +727,7 @@ export async function push(argv: readonly string[], cwd: string): Promise<Report
 async function pushOnce(argv: readonly string[], cwd: string, r: Report): Promise<string> {
   const { flag, has } = flagReader(argv);
   const refuse = (what: string, code: PushFailure = 'PUSH_REFUSED') => { r.stop(what); return pushFailedLine(code); };
-  const branch = git(cwd, ['branch', '--show-current']).stdout.trim();
+  const branch = currentBranch(cwd, git(cwd, ['branch', '--show-current']).stdout);
   if (!branch) return refuse('detached HEAD: push needs the feature branch');
   if (branch !== flag('--branch')) return refuse(`HEAD is on ${branch}, not the branch Step 1 saved (${flag('--branch')}): check out the saved branch, then rerun push`);
   const issue = !has('--early') && releaseReviewProblem(cwd, argv);
@@ -768,7 +771,8 @@ async function pushOnce(argv: readonly string[], cwd: string, r: Report): Promis
   try { if (!remote.stdout.trim()) plain = checkBranch(branch, loadPlainTitlePolicy(git(cwd, ['rev-parse', '--show-toplevel']).stdout.trim())); }
   catch (e: any) { return refuse(`.gstack/plain-titles.json is invalid (${e.message}): fix it, then rerun push`); }
   if (plain.length) { r.add(`BRANCH: refused ${plain.map(f => `"${f.match}"`).join(', ')}`); return refuse(`the branch name ${branch} is not plain words (docs/ship-policy.md#plain-titles): rename it with git branch -m <plain words>[-<issue code>], then rerun push --branch <new name>`); }
-  const p = git(cwd, ['push', '-u', 'origin', branch], 600_000);
+  // gstack-jj: push the bookmark with jj (gstack-vcs push moves it to the tip first; docs/JJ.md).
+  const p = jjRoot(cwd) ? vcs(cwd, ['push', branch], 600_000) : git(cwd, ['push', '-u', 'origin', branch], 600_000);
   if (p.status !== 0) {
     if (/^remote: error: GH007:|\[remote rejected\][^\n]*\(push declined due to email privacy restrictions\)/m.test(p.stderr)) return refuse(`GitHub refused the push (GH007): a commit carries the private email address your account blocks from command-line pushes. Set git config user.email to your GitHub noreply address (github.com/settings/emails), rewrite every commit that carries the private one (git rebase origin/${flag('--base') ?? '<base>'} --exec 'git commit --amend --reset-author --no-edit'), repeat Step 16, then push; a fetch and merge will not fix it`, 'PUSH_REJECTED');
     if (/^ ! \[rejected\][^\n]*\((?:non-fast-forward|fetch first)\)$/m.test(p.stderr)) return refuse('non-fast-forward: fetch and merge the remote under Step 3\'s conflict rules, run Steps 5-16, then push again; never force-push', 'PUSH_REJECTED');
