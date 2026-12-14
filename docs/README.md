@@ -16,6 +16,7 @@ Install gstack, run skills, configure hosts, test browsers and iOS apps, connect
 | [Skills we deleted because a plain prompt beat them](cut-skills.md) | reference | Skills removed on eval evidence (`/cso`, `/investigate`), what the tests found with caveats, and what to use instead. |
 | [On the LOC controversy](ON_THE_LOC_CONTROVERSY.md) | explanation | Essay unpacking the lines-of-code debate in AI-assisted engineering and what the numbers actually measure. |
 | [AI research and audits](research/README.md) | explanation | Public multi-agent engineering trace compendiums, factory audits, and empirical LLM harness surveys under `docs/research/`. |
+| [gstack on Jujutsu (gstack-jj)](JJ.md) | explanation | How this fork runs the core skills on jj: which bookmark a change ships on, the base it targets, the git view of a secondary workspace, and the known limits. |
 | [Install details](install.md) | reference | Setup requirements, timing, team mode, hooks registered by `./setup`, agent harness registration, and install help. |
 | [Claude Code plugin](claude-plugin.md) | how-to | Install gstack from the Claude Code plugin marketplace, keep state pinned to your normal root, and see why native plugin packaging stays deferred. |
 | [Running gstack on other agents](hosts.md) | how-to | Use gstack across Codex, Cursor, OpenCode, OpenClaw, Hermes, and other coding agents, with per-host notes and model tiers. |

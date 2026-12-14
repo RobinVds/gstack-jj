@@ -166,6 +166,8 @@ const SCANNER_EXEMPT: Record<string, string> = {
     'git fetch appears only in the fix string of the base-resolution error; the CLI\'s own upstream fetches live in lib/review-vendored.ts (anonymous download of allowlisted public upstreams by commit, no gstack or user state sent)',
   'bin/gstack-version-bump':
     'git fetch appears only in an error-message string',
+  'bin/gstack-vcs':
+    'gstack-jj adapter: `jj git push` of the user\'s own bookmark to the user\'s own repo at /gstack-ship\'s direction (the jj form of ship-release\'s git push) — a user-repo dev-workflow op, not gstack-state egress',
   'bin/gstack-worktree-audit':
     'read-only audit: best-effort fetch of the user\'s own repo\'s base branch so the MERGED column is current (skipped with --no-fetch) — a user-repo dev-workflow op like gstack-next-version\'s, not gstack-state egress',
   'lib/default-base.ts':

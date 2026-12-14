@@ -325,6 +325,8 @@ describe('recorded commands and MAP_GAP', () => {
 describe('parity with the measured prototype', () => {
   /** Files the shipped function reaches beyond the prototype, each with the reviewed edge class behind it. */
   const REVIEWED_SUPERSET: Record<string, string> = {
+    'lib/jj.ts': 'gstack-jj (docs/JJ.md): every TS bin loads it through lib/jj-sync, and the branch readers (currentBranch) and the ship preflight and release import it, so it reaches every bin consumer',
+    'lib/jj-sync.ts': 'gstack-jj (docs/JJ.md): every TS bin loads it on start to refresh a jj workspace\'s git view, so it reaches every bin consumer',
     setup: './setup, $ROOT/setup and join(..., "setup") exec edges (plan A2-2); setup is a full-gate file, so the closure stops there',
     'lib/bun-isolation.ts': 'GSTA-56: every bun launcher (script-invocation, restamp, qa-deadline, the hooks) imports it, so it reaches every consumer of those launchers',
     'lib/eval-plan-checks.ts': 'lib/eval-plan.ts and bin/gstack-eval-plan import it (the result checks), so it reaches every consumer of the eval planner',

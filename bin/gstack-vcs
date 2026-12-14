@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+# gstack-vcs — the jj adapter of the gstack-jj fork (docs/JJ.md).
+#
+# gstack-jj runs only in Jujutsu (jj) repositories. Skills use jj for every
+# write (commit, describe, rebase, fetch, push) and call this helper for the
+# questions git used to answer: where the repo is, which bookmark this change
+# is on, which branch it targets, and where it forked from.
+#
+# Helpers in lib/ and bin/ still read history through git plumbing. That works
+# because jj stores its commits in a git repository: a colocated workspace has
+# a .git that jj keeps at @- (detached HEAD), and `sync` gives every other jj
+# workspace the same view (see "Secondary workspaces" below).
+#
+# Usage:
+#   gstack-vcs check              exit 0 in a jj repo; else print a hint and exit 1
+#   gstack-vcs root               the workspace root (jj root)
+#   gstack-vcs tip                commit id of the change being worked on: @ when it
+#                                 holds changes or a description, else @-
+#   gstack-vcs tip --change       the same revision as a change id (12 chars)
+#   gstack-vcs branch             the branch's bookmark: the tip's, else the nearest bookmark
+#                                 of yours below the tip (commits on top extend it, as in
+#                                 git); when there is none, the name `push` will create
+#                                 (<prefix>/<change-id>); empty when the tip is on trunk
+#   gstack-vcs branch --existing  only a bookmark that exists on the tip, else empty
+#   gstack-vcs prefix             the bookmark prefix: $GSTACK_JJ_BOOKMARK_PREFIX, else
+#                                 the GitHub login (cached), else the jj user's email name
+#   gstack-vcs base               the branch this change targets: the open PR's base, else
+#                                 the nearest pushed bookmark below the tip (a stack),
+#                                 else the trunk bookmark (main)
+#   gstack-vcs fork-point [BASE]  commit id where the tip forked from BASE (default: base)
+#   gstack-vcs repo               owner/repo of the origin remote (for gh --repo)
+#   gstack-vcs ensure-bookmark    create the branch's bookmark on the tip if it has none; prints it
+#   gstack-vcs push [BOOKMARK]    point BOOKMARK (default: `branch`) at the tip and push it;
+#                                 prints PUSHED: <bookmark>
+#   gstack-vcs sync               refresh the git view of a secondary workspace (no-op in a
+#                                 colocated workspace); helpers run it on start
+#
+# Secondary workspaces: `jj workspace add` creates a directory without .git, so
+# git and gh cannot find the repository there. `sync` writes a .git FILE that
+# points at .jj/gstack-git, a git dir that shares objects and refs with the
+# backing repository (commondir) and has its own HEAD (this workspace's @-) and
+# index. jj ignores .git and .jj when it snapshots. Only `sync` writes there;
+# nothing should commit through it (use jj).
+set -uo pipefail
+
+# Queries snapshot the working copy so they see the latest edits; `sync` does not
+# (JJ_RO), so a helper starting up never creates a jj operation.
+JJ=(jj --no-pager --color=never
+  --config 'revset-aliases.gstack_tip=latest(coalesce(@ ~ (empty() & description(exact:"")), @-))'
+  --config 'revset-aliases.gstack_mine=latest(heads((trunk()..gstack_tip) & bookmarks() & mine()))')
+JJ_RO=(jj --no-pager --color=never --ignore-working-copy)
+
+die() { echo "gstack-vcs: $*" >&2; exit 1; }
+
+in_jj() { "${JJ_RO[@]}" root >/dev/null 2>&1; }
+
+need_jj() {
+  command -v jj >/dev/null 2>&1 || die "jj is not installed (https://jj-vcs.github.io/jj/)"
+  in_jj || die "not a jj repository. gstack-jj needs jj: run \`jj git init --colocate\` in this repo first"
+}
+
+one() { "${JJ[@]}" log -r "$1" --no-graph -T "$2" 2>/dev/null | head -1; }
+
+# One jj query for the tip and the nearest bookmark of yours below it (see
+# branch_commit). Sets TIP_COMMIT, TIP_CHANGE, TIP_ON_TRUNK (1/0), TIP_BOOKMARKS
+# (comma-separated local bookmarks), MINE_COMMIT and MINE_BOOKMARKS; returns 1
+# when there is no tip (outside a jj repo).
+TIP_INFO_DONE=
+tip_info() {
+  [ -n "$TIP_INFO_DONE" ] && { [ -n "$TIP_COMMIT" ]; return; }
+  TIP_INFO_DONE=1 TIP_COMMIT= TIP_CHANGE= TIP_ON_TRUNK=0 TIP_BOOKMARKS= MINE_COMMIT= MINE_BOOKMARKS=
+  local kind c ch t bms
+  while IFS=$'\t' read -r kind c ch t bms; do
+    case "$kind" in
+      *T*) TIP_COMMIT=$c TIP_CHANGE=$ch TIP_ON_TRUNK=$t TIP_BOOKMARKS=$bms ;;
+    esac
+    case "$kind" in *M*) MINE_COMMIT=$c MINE_BOOKMARKS=$bms ;; esac
+  done < <("${JJ[@]}" log -r 'gstack_tip | gstack_mine' --no-graph -T 'if(self.contained_in("gstack_tip"), "T", "") ++ if(self.contained_in("gstack_mine"), "M", "") ++ "\t" ++ commit_id ++ "\t" ++ change_id.short(12) ++ "\t" ++ if(self.contained_in("::trunk()"), "1", "0") ++ "\t" ++ local_bookmarks.map(|b| b.name()).join(",") ++ "\n"' 2>/dev/null)
+  [ -n "$TIP_COMMIT" ]
+}
+
+tip_commit() { tip_info && echo "$TIP_COMMIT"; }
+tip_change() { tip_info && echo "$TIP_CHANGE"; }
+
+# The tip is already part of trunk: there is no change to ship.
+on_trunk() { tip_info && [ "$TIP_ON_TRUNK" = 1 ]; }
+
+pick_bookmark() {
+  # One name from a newline list; prefer one under our prefix.
+  local names="$1" p
+  [ -n "$names" ] || return 0
+  p=$(prefix 2>/dev/null)
+  if [ -n "$p" ] && printf '%s\n' "$names" | grep -q "^$p/"; then
+    printf '%s\n' "$names" | grep "^$p/" | head -1
+  else
+    printf '%s\n' "$names" | head -1
+  fi
+}
+
+# The commit that carries this branch's bookmark: the tip when it has a local
+# bookmark, else the nearest bookmarked commit of yours (mine()) between trunk
+# and the tip, so new commits on your branch extend it the way git commits
+# extend a branch. A teammate's bookmark below the tip is never yours: work on
+# top of it gets a new bookmark (a stacked PR).
+branch_commit() {
+  tip_info || return 0
+  if [ -n "$TIP_BOOKMARKS" ]; then echo "$TIP_COMMIT"; else echo "$MINE_COMMIT"; fi
+}
+
+# The bookmark of branch_commit (prefer one under our prefix), else nothing.
+existing_bookmark() {
+  tip_info || return 0
+  local bms="$TIP_BOOKMARKS"
+  [ -n "$bms" ] || bms="$MINE_BOOKMARKS"
+  pick_bookmark "$(printf '%s' "$bms" | tr ',' '\n' | sed '/^$/d')"
+}
+
+prefix() {
+  if [ -n "${GSTACK_JJ_BOOKMARK_PREFIX:-}" ]; then echo "$GSTACK_JJ_BOOKMARK_PREFIX"; return; fi
+  local state="${GSTACK_STATE_ROOT:-$HOME/.gstack}" cache login
+  cache="$state/jj-bookmark-prefix"
+  if [ -s "$cache" ]; then head -1 "$cache"; return; fi
+  # gh's own config names the logged-in user without a network call.
+  login=$(awk '/^github\.com:/{h=1;next} /^[^ ]/{h=0} h&&$1=="user:"{print $2; exit}' "${GH_CONFIG_DIR:-$HOME/.config/gh}/hosts.yml" 2>/dev/null || true)
+  [ -n "$login" ] || login=$(gh api user -q .login 2>/dev/null || true)
+  if [ -z "$login" ]; then
+    login=$(jj config get user.email 2>/dev/null | sed 's/@.*//' || true)
+  fi
+  login=$(printf '%s' "$login" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._-')
+  [ -n "$login" ] || login=gstack
+  mkdir -p "$state" 2>/dev/null && printf '%s\n' "$login" > "$cache" 2>/dev/null
+  echo "$login"
+}
+
+# The jj workspace root, found with shell builtins only (no jj, no forks).
+jj_root_fast() {
+  local r; r=$(pwd -P)
+  while [ -n "$r" ] && [ ! -d "$r/.jj" ]; do r="${r%/*}"; done
+  [ -n "$r" ] || { [ -d /.jj ] && r=/; }
+  [ -n "$r" ] && echo "$r"
+}
+
+branch() {
+  local existing_only="${1:-}" b
+  # gstack-skill-start passes its answer to the helpers it runs (GSTACK_JJ_BRANCH,
+  # valid for the workspace in GSTACK_JJ_BRANCH_ROOT), so a skill start asks jj once.
+  if [ -z "$existing_only" ] && [ -n "${GSTACK_JJ_BRANCH_ROOT:-}" ] && [ "$GSTACK_JJ_BRANCH_ROOT" = "$(jj_root_fast)" ]; then
+    echo "${GSTACK_JJ_BRANCH:-}"; return 0
+  fi
+  if [ -z "$(jj_root_fast)" ] && git rev-parse --git-dir >/dev/null 2>&1; then
+    # A plain git repo: its branch, so helpers and templates that only read the
+    # name work there too. Skills still stop on `JJ: missing` before any write.
+    git branch --show-current 2>/dev/null; return 0
+  fi
+  tip_info || need_jj
+  [ "$TIP_ON_TRUNK" = 1 ] && return 0
+  b=$(existing_bookmark)
+  if [ -n "$b" ]; then
+    [ "$b" = "$(trunk_name)" ] && return 0
+    echo "$b"; return
+  fi
+  [ "$existing_only" = "--existing" ] && return 0
+  echo "$(prefix)/$TIP_CHANGE"
+}
+
+repo() {
+  local url
+  url=$("${JJ[@]}" git remote list 2>/dev/null | awk '$1=="origin"{print $2; exit}')
+  [ -n "$url" ] || url=$("${JJ[@]}" git remote list 2>/dev/null | awk 'NR==1{print $2}')
+  [ -n "$url" ] || return 1
+  printf '%s\n' "$url" | sed -E 's#^(git@|ssh://git@|https?://)([^/:]+)[:/]##; s#\.git$##; s#/$##'
+}
+
+trunk_name() {
+  local n
+  n=$(one 'trunk()' 'remote_bookmarks.filter(|b| b.remote() == "origin").map(|b| b.name()).join("\n") ++ "\n"')
+  [ -n "$n" ] || n=$(one 'trunk()' 'local_bookmarks.map(|b| b.name()).join("\n") ++ "\n"')
+  echo "${n:-main}"
+}
+
+base() {
+  local b r pr_base stack
+  b=$(branch --existing)
+  if [ -n "$b" ] && command -v gh >/dev/null 2>&1; then
+    r=$(repo 2>/dev/null || true)
+    pr_base=$(gh pr view "$b" ${r:+--repo "$r"} --json baseRefName,state -q 'select(.state=="OPEN") | .baseRefName' 2>/dev/null || true)
+    if [ -n "$pr_base" ]; then echo "$pr_base"; return; fi
+  fi
+  # A stack: the nearest bookmark below this branch's commits that was pushed to origin.
+  local from; from=$(branch_commit); [ -n "$from" ] || from="gstack_tip"
+  stack=$(one "latest(heads(::($from)- & ~::trunk() & remote_bookmarks(remote=origin)))" \
+    'remote_bookmarks.filter(|b| b.remote() == "origin").map(|b| b.name()).join("\n") ++ "\n"')
+  if [ -n "$stack" ]; then echo "$stack"; return; fi
+  trunk_name
+}
+
+fork_point() {
+  local base="${1:-}" ref
+  [ -n "$base" ] || base=$(base)
+  if [ -n "$(one "present(\"$base\"@origin)" 'commit_id')" ]; then ref="\"$base\"@origin"
+  elif [ -n "$(one "present(\"$base\")" 'commit_id')" ]; then ref="\"$base\""
+  else ref='trunk()'; fi
+  one "fork_point($ref | gstack_tip)" 'commit_id ++ "\n"'
+}
+
+push() {
+  local bm="${1:-}" tip
+  on_trunk && die "the tip is already on trunk: nothing to push"
+  [ -n "$bm" ] || bm=$(branch)
+  [ -n "$bm" ] || die "no bookmark to push"
+  tip=$(tip_commit)
+  if [ -n "$(one "present(\"$bm\"@origin)" 'commit_id')" ]; then
+    # Already on the remote: move it to the tip (a rewritten change moves sideways).
+    jj --no-pager bookmark set "$bm" -r "$tip" --allow-backwards >/dev/null || die "could not move bookmark $bm"
+    jj --no-pager git push --bookmark "$bm" || die "push of $bm failed"
+  else
+    # New on the remote: --named creates, tracks and pushes it in one step. A local-only
+    # bookmark (from ensure-bookmark) is dropped first so --named can recreate it at the tip.
+    [ -n "$(one "present(\"$bm\")" 'commit_id')" ] && jj --no-pager bookmark forget "$bm" >/dev/null 2>&1
+    jj --no-pager git push --named "$bm=$tip" || die "push of $bm failed"
+  fi
+  echo "PUSHED: $bm"
+}
+
+# Create the branch's bookmark on the tip when it has none yet, so the name
+# stays fixed while /gstack-ship adds commits on top. Prints the name.
+ensure_bookmark() {
+  on_trunk && die "the tip is already on trunk: nothing to ship"
+  local b; b=$(branch --existing)
+  if [ -z "$b" ]; then
+    b=$(branch)
+    jj --no-pager bookmark create "$b" -r "$(tip_commit)" >/dev/null || die "could not create bookmark $b"
+  fi
+  echo "$b"
+}
+
+sync() {
+  # Every helper calls this on start, so a cache hit uses shell builtins only.
+  local root="$PWD"
+  while [ -n "$root" ] && [ ! -d "$root/.jj" ]; do root="${root%/*}"; done
+  [ -n "$root" ] || return 0                             # not jj
+  [ -d "$root/.git" ] && return 0                        # colocated: jj keeps .git current
+  local line=
+  if [ -f "$root/.git" ]; then
+    read -r line < "$root/.git"
+    [ "$line" = 'gitdir: .jj/gstack-git' ] || return 0   # someone else's .git file: leave it
+  fi
+  local sh="$root/.jj/gstack-git" back key= parent repo_dir="$root/.jj/repo" f
+  # Cache on the jj operation heads: they change on every jj operation.
+  [ -f "$repo_dir" ] && read -r repo_dir < "$repo_dir"
+  case "$repo_dir" in /*) ;; *) repo_dir="$root/.jj/$repo_dir" ;; esac
+  for f in "$repo_dir"/op_heads/heads/*; do key="$key${key:+ }${f##*/}"; done
+  if [ -n "$line" ] && [ -f "$sh/gstack-key" ]; then
+    local old=; IFS= read -r old < "$sh/gstack-key" || true
+    [ "$old" = "$key" ] && return 0
+  fi
+  cd "$root" || return 0
+  back=$("${JJ_RO[@]}" git root 2>/dev/null) || return 0
+  parent=$("${JJ_RO[@]}" log -r 'latest(@-)' --no-graph -T 'commit_id' 2>/dev/null)
+  [ -n "$parent" ] || return 0
+  mkdir -p "$sh" || return 0
+  printf '%s\n' "$back" > "$sh/commondir"
+  [ -f "$root/.jj/.gitignore" ] || printf '/*\n' > "$root/.jj/.gitignore"
+  printf 'gitdir: .jj/gstack-git\n' > "$root/.git"
+  local head=; [ -f "$sh/HEAD" ] && read -r head < "$sh/HEAD"
+  if [ "$head" != "$parent" ] || [ ! -f "$sh/index" ]; then
+    printf '%s\n' "$parent" > "$sh/HEAD"
+    git -C "$root" read-tree HEAD >/dev/null 2>&1 || true
+  fi
+  printf '%s' "$key" > "$sh/gstack-key"                # same format as lib/jj.ts opHeadsKey
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  check)       need_jj ;;
+  root)        need_jj; "${JJ[@]}" root ;;
+  tip)         need_jj; if [ "${1:-}" = "--change" ]; then tip_change; else tip_commit; fi ;;
+  branch)      branch "${1:-}" ;;
+  prefix)      prefix ;;
+  base)        need_jj; base ;;
+  fork-point)  need_jj; fork_point "${1:-}" ;;
+  repo)        need_jj; repo || die "no git remote" ;;
+  push)        need_jj; push "${1:-}" ;;
+  ensure-bookmark) need_jj; ensure_bookmark ;;
+  sync)        sync ;;
+  -h|--help|help|"") sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)           die "unknown command: $cmd (see gstack-vcs --help)" ;;
+esac
