@@ -1377,6 +1377,43 @@ _careful_git_hist() {
   return 0
 }
 
+# gstack-jj: jj makes most local changes undoable (jj undo, jj op restore), so
+# the jj commands worth a warning reach the remote or drop the undo history:
+# a push that moves main/master, pushes every bookmark or deletes remote
+# bookmarks, and jj op abandon / jj util gc (docs/JJ.md).
+_careful_jj() {
+  local k="$1" sub="" sub2="" t want=0
+  while [ "$k" -lt "$n" ]; do
+    t="${T[$k]}"
+    case "$t" in
+      -R|--repository|--at-op|--at-operation|--config|--config-file|--color) k=$((k + 1)) ;;
+      -*) ;;
+      *) if [ -z "$sub" ]; then sub="$t"; else sub2="$t"; k=$((k + 1)); break; fi ;;
+    esac
+    k=$((k + 1))
+  done
+  case "$sub $sub2" in
+    "op abandon"|"util gc") _HIST=1; return 0 ;;
+    "git push") ;;
+    *) return 0 ;;
+  esac
+  while [ "$k" -lt "$n" ]; do
+    t="${T[$k]}"
+    if [ "$want" -eq 1 ]; then
+      want=0
+      case "${t%%=*}" in main|master) WARN="${WARN:-Destructive: jj git push moves ${t%%=*} on the remote directly (jj pushes rewritten bookmarks without asking).}"; PATTERN="${PATTERN:-jj_push_main}" ;; esac
+    fi
+    case "$t" in
+      -b|--bookmark|--named) want=1 ;;
+      --bookmark=*|--named=*) case "${t#*=}" in main|master|main=*|master=*) WARN="${WARN:-Destructive: jj git push moves ${t#*=} on the remote directly.}"; PATTERN="${PATTERN:-jj_push_main}" ;; esac ;;
+      --all) WARN="${WARN:-Destructive: jj git push --all pushes every bookmark, including main and bookmarks you do not own.}"; PATTERN="${PATTERN:-jj_push_all}" ;;
+      --deleted) WARN="${WARN:-Destructive: jj git push --deleted deletes bookmarks on the remote.}"; PATTERN="${PATTERN:-jj_push_deleted}" ;;
+    esac
+    k=$((k + 1))
+  done
+  return 0
+}
+
 _careful_git() {
   local k="$1" p=0 t dir="$_CUR_DIR" wt=0 sub na=0
   local a=()
@@ -1474,7 +1511,7 @@ _careful_scan() {
       $'\006') _PIPE=1; _SCRATCH="$_PL_S"; _CUR_DIR="$_PL_D"; continue ;;
     esac
     case "$seg" in
-      *rm*|*git*|*find*|*rsync*|*shred*|*unlink*|*cd*|*pushd*|*popd*|*wipefs*) ;;
+      *rm*|*git*|*jj*|*find*|*rsync*|*shred*|*unlink*|*cd*|*pushd*|*popd*|*wipefs*) ;;
       *) continue ;;
     esac
     n=0
@@ -1494,6 +1531,7 @@ _careful_scan() {
         wipefs|*/wipefs|'\wipefs') _careful_wipefs $((i + 1)) ;;
         rm|'\rm'|*/rm|*':-rm'|*':=rm'|*':+rm') if [ "$i" -ne "$_GIT_SUB" ]; then _careful_rm $((i + 1)); fi ;;
         git|*/git) _careful_git $((i + 1)) ;;
+        jj|*/jj) _careful_jj $((i + 1)) ;;
         find|rsync|shred|unlink) _careful_del "${T[$i]}" $((i + 1)) ;;
       esac
       i=$((i + 1))

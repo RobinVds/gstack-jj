@@ -54,6 +54,7 @@ inside `bash -c`).
 | Force-push (`-f`, `+ref`, `--force-with-lease`); remote branch delete | `git push -f origin feature` |
 | `reset --hard`, `checkout -f`/`-- paths`, `restore`, `clean -f` when there is work to lose; `stash drop`, `worktree remove --force` | `git clean -fdx` |
 | History rewrites (`filter-branch`, BFG, `reflog expire --expire=now`) | |
+| jj: a push that moves `main`/`master`, `--all` or `--deleted`; `jj op abandon`, `jj util gc` (other jj changes undo with `jj undo`) | `jj git push -b main` |
 | Database resets (`prisma migrate reset`, `dropdb`, `FLUSHALL`, `DELETE FROM` with no `WHERE`) | |
 | Cloud deletes (`terraform destroy`, `aws`/`gcloud`/`az` delete; not dry runs) | |
 | `kubectl delete`, `docker rm -f`, `docker system prune` | |
