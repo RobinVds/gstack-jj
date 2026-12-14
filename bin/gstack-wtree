@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-wtree — print a working-tree CONTENT fingerprint (a git tree hash).
 #
 # Builds a temp index, stages the full working tree into it (`git add -u` for

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-distill-apply — apply a single distillation proposal after user Y.
 #
 # Plan-tune cathedral T11. Reads distillation-proposals.json, applies the

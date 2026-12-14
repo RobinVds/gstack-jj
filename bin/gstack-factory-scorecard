@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-factory-scorecard — one window of a repository's shipping numbers,
  * read from GitHub through gh: merged PRs (crew vs outside), lead time (created

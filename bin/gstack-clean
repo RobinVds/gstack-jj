@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-clean — reclaim throwaway files in this repository's .gstack folder
  * (#2627): old codex scratch in tmp/, oversized browse logs cut in place, and

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-learnings-log — append a learning to the project learnings file
 # Usage: gstack-learnings-log --help
 # Valid types: pattern, pitfall, preference, architecture, tool, operational, investigation

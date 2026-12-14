@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 // gstack-motion-capture — deterministic frame capture for /design-motion.
 //
 //   gstack-motion-capture.ts <page.html|url> --size <W>x<H> --cycle <s> --out <dir> [--pre 15] [--tail 10] [--mask <css>]

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-retro-metrics — /retro's metric pipelines, consolidated (token-reduction).
 #
 # Absorbs the inline git/awk pipelines retro/SKILL.md used to carry in Steps

@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-design-measure — weighted site, image, and fidelity measurement CLI.
  *

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-repo-mode — detect solo vs collaborative repo mode
 # Usage: source <(gstack-repo-mode)  → sets REPO_MODE variable
 # Or:    gstack-repo-mode           → prints REPO_MODE=... line

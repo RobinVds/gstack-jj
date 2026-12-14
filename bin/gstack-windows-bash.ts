@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-windows-bash — the doctor's `windows bash` row: the Git Bash gstack's
  * TypeScript hands its bash scripts to on Windows, and what chose it

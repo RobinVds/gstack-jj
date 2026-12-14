@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-gbrain-source-wireup — register the gstack brain repo as a gbrain
 # federated source via `git worktree`, run an initial sync, hook into
 # subsequent skill-end syncs.

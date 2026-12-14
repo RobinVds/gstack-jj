@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 import { e2eReceiptMain } from '../lib/e2e-receipt-cli';
 
 process.exit(await e2eReceiptMain(process.argv.slice(2)));

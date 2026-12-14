@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # Set up gstack for local development — test skills from within this repo.
 #
 # Creates .claude/skills/gstack → (symlink to repo root) so Claude Code

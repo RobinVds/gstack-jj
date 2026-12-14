@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 // gstack-bug-mine — mine git bug-fix history, detect PBT frameworks, and verify
 // candidate property tests via isolated scratch-worktree revert mutation.
 // All logic lives in lib/bug-mine*.ts; this file is the thin CLI shim.

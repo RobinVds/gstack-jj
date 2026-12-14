@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-context-recovery — recent project context for the skill preamble's
 # "Context Recovery" step: newest plans/checkpoints, review count, recent
 # timeline, last completed session, active decisions. Read-only; safe to run

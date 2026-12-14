@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-lease — the workflow lease on a shared gstack installation. Several
 # agents (eight Capy subagents, say) share one checkout; a session-start
 # fast-forward must not move it under a session mid-workflow. The state-root

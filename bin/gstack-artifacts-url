@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-artifacts-url — canonical-URL helper for the artifacts repo.
 #
 # We store the HTTPS URL as canonical (in ~/.gstack-artifacts-remote.txt) and

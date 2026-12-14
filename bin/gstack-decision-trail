@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-decision-trail — append one row to a run's decision trail: a TSV with
  * one line per decision (ts, phase, decision, why, evidence, result) that a
