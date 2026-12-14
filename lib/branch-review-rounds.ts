@@ -31,6 +31,7 @@ import { productPatchAgainstBase, productRules, verifiedOutputs } from './ship-r
 import { readRunRecord, withGateLock } from './ship-run-record';
 import { spawnSync } from './spawn-sync';
 import { resolveStateRoot } from './state-root';
+import { currentBranch } from './jj';
 
 export const BRANCH_ROUND_CAP = FULL_PASS_CAP;
 
@@ -143,7 +144,7 @@ function hasApprovalsSource(stateRoot: string, slug: string, branch: string, env
 
 function resolveBranchName(cwd: string, explicitBranch?: string): string {
   if (explicitBranch?.trim()) return explicitBranch.trim();
-  const sym = git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  const sym = currentBranch(cwd, git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD']) ?? '');
   if (sym) return sym;
   const head = git(cwd, ['rev-parse', 'HEAD']);
   return head ? `detached-${head.slice(0, 12).toLowerCase()}` : 'unknown';

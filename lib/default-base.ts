@@ -12,6 +12,7 @@
  */
 import { spawnSync } from './spawn-sync';
 import { resultLine } from './result-codes';
+import { currentBranch } from './jj';
 
 export interface DefaultBase {
   /** The base branch name, or null when nothing resolves. */
@@ -90,7 +91,7 @@ export function baseContainsHead(cwd: string, base: string, head = 'HEAD', env: 
   if (!baseSha || !headSha) return null;
   const what = `${base} (${baseSha.slice(0, 12)}) ${baseSha === headSha ? 'is' : 'already contains'}`;
   if (head !== 'HEAD') return `${what} the head ${headSha.slice(0, 12)}, which then has no changes of its own`;
-  const branch = read('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd, 30_000, env);
+  const branch = currentBranch(cwd, read('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd, 30_000, env));
   if (!branch) return null;
   const real = defaultBaseBranch(cwd, undefined, env);
   if (!real.branch || real.branch === branch) return null;

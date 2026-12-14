@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-design-doc-find — print the design doc a plan review should read.
 #
 # Usage: gstack-design-doc-find [--include-drafts] <slug> <branch>
@@ -47,7 +48,7 @@ sanitize_branch() {
   printf '%s' "${out:-unknown}"
 }
 
-GIT_RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+GIT_RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || "$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" branch 2>/dev/null | grep . || git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
 GIT_RAW_SLUG=""
 [ -n "$GIT_RAW_BRANCH" ] && GIT_RAW_SLUG=$(sanitize_branch "$GIT_RAW_BRANCH")
 

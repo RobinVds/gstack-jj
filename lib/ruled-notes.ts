@@ -13,6 +13,7 @@ import { isSecurityFinding, REDACTED_FINDING, REDACTED_REASON } from './security
 import { rowFindingMatchesOpenId } from './review-ledger-id';
 import { openRun, readRunRecord } from './ship-run-record';
 import { spawnSync } from './spawn-sync';
+import { currentBranch } from './jj';
 
 export interface RuledNote { finding: string; head: string; by: string; reason: string; at: string; approval: string; relayed?: string; not_security?: true }
 
@@ -100,7 +101,7 @@ function hasPossibleApprovalsStore(cwd: string, env: Env, explicitBranch?: strin
   let b = explicitBranch?.trim();
   if (!b) {
     const r = spawnSync('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd, encoding: 'utf8', timeout: 10_000 });
-    b = r.status === 0 ? (r.stdout ?? '').trim() : '';
+    b = currentBranch(cwd, r.status === 0 ? (r.stdout ?? '') : '');
   }
   if (!b) return false;
   const target = `${branchKey(b)}.jsonl`;

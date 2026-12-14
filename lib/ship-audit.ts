@@ -13,6 +13,7 @@ import { classifyPath } from './review-depth';
 import { parsePlanLine } from './plan-record';
 import { resolveStateRoot } from './state-root';
 import { bin, gh, git, hostedOrigin, Report, short } from './ship-bin-common';
+import { currentBranch } from './jj';
 
 const DATA_PATH = /\.(json|jsonl|ndjson|ya?ml|toml|csv|tsv|svg|png|jpe?g|gif|webp|ico|pdf)$/i;
 const TEST_PATH = /(^|\/)(test|tests|__tests__|spec)\/|\.(test|spec)\.[a-z0-9]+$/i;
@@ -110,7 +111,7 @@ export function audit(cwd: string, base: string, out: string): Report {
     : untested.length ? `Coverage: ${untested.length} of ${runtime.length} changed runtime files have no changed test naming them (${short(untested, 4)}); map=${mapFile}`
     : `Coverage: deterministic (each of ${runtime.length} changed runtime files has a changed test naming it; no audit reader); map=${mapFile}`);
 
-  const branch = git(cwd, ['branch', '--show-current']).stdout.trim().replace(/\//g, '-').replace(/[^a-zA-Z0-9._-]/g, '');
+  const branch = currentBranch(cwd, git(cwd, ['branch', '--show-current']).stdout).replace(/\//g, '-').replace(/[^a-zA-Z0-9._-]/g, '');
   const plans = planCandidates(cwd, fork, branch);
   for (const line of plans.slice(0, 5)) r.add(line);
   if (!plans.length) r.add('Plan completion audit: not run (no plan is bound to this branch and no docs/designs/ file matches). Fix: add "Plan: <path>" to the PR body, or run /autoplan.');

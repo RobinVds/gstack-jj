@@ -16,6 +16,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { ResultCodeName } from './result-codes';
+import { currentBranch } from './jj';
 
 export const BUNDLE_KIND = 'gstack-evidence-bundle';
 export const LOCKFILES = ['bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'uv.lock', 'poetry.lock', 'Gemfile.lock', 'go.sum'];
@@ -157,7 +158,7 @@ export function buildBundle(o: BuildBundleOptions): { bundle: EvidenceBundle; er
   const bundle: EvidenceBundle = {
     schema_version: 1, kind: BUNDLE_KIND, produced_at: (o.now ?? new Date()).toISOString(),
     producer: { host: os.hostname(), user: os.userInfo().username ?? null, pid: process.pid, machine_id: (o.env ?? process.env).GSTACK_MACHINE_ID ?? null, gstack: o.gstackVersion ?? null },
-    repo: { branch: git(o.repoRoot, ['branch', '--show-current']) || null, commit, tree, dirty },
+    repo: { branch: currentBranch(o.repoRoot, git(o.repoRoot, ['branch', '--show-current'])) || null, commit, tree, dirty },
     identity: executionIdentity(o.repoRoot, commit, o.env), comparison: o.comparison,
     required_lanes: o.required ?? labels, lanes, imported,
   };

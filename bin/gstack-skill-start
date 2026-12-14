@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-skill-start — consolidated skill preamble runtime (STATUS + gated
 # instruction blocks). Contract: test/gstack-skill-start.test.ts (EOV5/OV4/OV5).
 # Error style (F3): per-line `|| true`, never `set -e`.
@@ -150,6 +151,20 @@ if [ "$_FAST_LIB" -eq 1 ]; then
   _RAW_BRANCH="$_gg_branch" _BR_OK="$_gg_branch_ok"
 fi
 [ "$_BR_OK" -eq 1 ] || _RAW_BRANCH=$(git branch --show-current 2>/dev/null || true)
+# gstack-jj: jj keeps HEAD detached; the branch is the change's bookmark, and every
+# repo skill needs jj (docs/JJ.md). JJ: ok | missing | no-repo.
+_jj_root=$(pwd -P); while [ -n "$_jj_root" ] && [ ! -d "$_jj_root/.jj" ]; do _jj_root="${_jj_root%/*}"; done
+if [ -n "$_jj_root" ] && command -v jj >/dev/null 2>&1 \
+   && _jj_branch=$("$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" branch 2>/dev/null); then
+  echo "JJ: ok"
+  GSTACK_JJ_BRANCH="$_jj_branch" GSTACK_JJ_BRANCH_ROOT="$_jj_root"
+  export GSTACK_JJ_BRANCH GSTACK_JJ_BRANCH_ROOT
+  { [ -n "$_RAW_BRANCH" ] && [ "$_RAW_BRANCH" != HEAD ]; } || _RAW_BRANCH="$_jj_branch"
+elif git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "JJ: missing (git repo without jj: stop before any commit, push or PR and ask the user to run \`jj git init --colocate\`)"
+else
+  echo "JJ: no-repo"
+fi
 _br_pat='[^a-zA-Z0-9._/-]'
 _BRANCH=$(LC_ALL=C; printf '%s' "${_RAW_BRANCH//$_br_pat/}")
 _BRANCH=${_BRANCH:-unknown}

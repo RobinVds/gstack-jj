@@ -1655,10 +1655,12 @@ export function resolveSlug(slugBinPath: string): string {
   return "unknown";
 }
 
-/** Current git branch, or undefined on detached HEAD / outside a repo. */
+/** Current git branch (under jj, the change's bookmark), or undefined on detached HEAD / outside a repo. */
 export function gitBranch(): string | undefined {
   const r = spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf-8", timeout: 10_000 });
-  const b = (r.stdout || "").trim();
+  let b = (r.stdout || "").trim();
+  // gstack-jj: loaded lazily because standalone copies of bin-context run without lib/jj.ts.
+  try { b = (require("./jj") as typeof import("./jj")).currentBranch(process.cwd(), b); } catch { /* no lib/jj.ts: git's answer */ }
   return b && b !== "HEAD" ? b : undefined;
 }
 

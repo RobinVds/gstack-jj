@@ -27,6 +27,7 @@ import { resolveStateRoot, readConfigKey, type StateRootEnv } from "./state-root
 import { botLists, botOwning } from "./pr-wait";
 import { remoteSlug } from "./remote-identity";
 import { MIN_POLL_MS, pollDelayMs } from "./gh-poll";
+import { currentBranch } from './jj';
 
 export interface EarlyEnv {
   run(cmd: string, args: string[], input?: string): { status: number; stdout: string; stderr: string };
@@ -184,7 +185,7 @@ function open(env: EarlyEnv, args: string[]): number {
   if (!base || !titleFile) { env.err("usage: gstack-greptile-early open --base <branch> --title-file <file> [--ready] [--confirm <token>]\n"); return 64; }
   const root = gitRoot(env);
   if (!root) { env.err("gstack-greptile-early: not in a git repository.\n"); return 64; }
-  const branch = env.run("git", ["branch", "--show-current"]).stdout.trim();
+  const branch = currentBranch(process.cwd(), env.run("git", ["branch", "--show-current"]).stdout);
   const existing = env.run("gh", ["pr", "list", "--head", branch, "--state", "open", "--json", "number,url"]);
   const found = existing.status === 0 ? json<Array<{ number: number; url: string }>>(existing.stdout) : undefined;
   if (!found) { env.err(`gstack-greptile-early: could not look up open PRs for ${branch}; not opening one.\n${existing.stderr}`); return 3; }

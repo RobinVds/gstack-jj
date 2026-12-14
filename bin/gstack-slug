@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-slug — output project slug and sanitized branch name
 # Usage: eval "$(gstack-slug)"  → sets SLUG and BRANCH variables
 # Or:    gstack-slug            → prints SLUG=... and BRANCH=... lines
@@ -1783,6 +1784,10 @@ if [[ "$MODE" != "get" || "$MODE_ARG" != FORMER_SLUGS ]]; then
   fi
   if [[ "$_branch_resolved" -eq 0 ]]; then
     RAW_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || RAW_BRANCH=""
+  fi
+  # gstack-jj: jj keeps HEAD detached; the branch is the tip's bookmark (docs/JJ.md).
+  if [[ "$RAW_BRANCH" == "HEAD" || -z "$RAW_BRANCH" ]] && [[ "${GSTACK_JJ:-1}" != 0 ]]; then
+    _jj_branch=$("$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" branch 2>/dev/null) && [[ -n "$_jj_branch" ]] && RAW_BRANCH="$_jj_branch"
   fi
 fi
 _slug_clean "${RAW_BRANCH//\//-}"

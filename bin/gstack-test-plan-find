@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-test-plan-find — print the test plan /qa, /qa-only, or /test-audit should read.
 #
 # Usage: gstack-test-plan-find [--kind all|eng-review|ship] [--branch-only] [--] <slug> <branch>
@@ -217,7 +218,7 @@ legacy_user_and_branch() {
 }
 
 TARGET_BRANCH=$BRANCH_ARG
-GIT_RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || true)
+GIT_RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || "$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" branch 2>/dev/null || true)  # gstack-jj: the bookmark (docs/JJ.md)
 if [ -n "$GIT_RAW_BRANCH" ] && [ "$(sanitize_branch "$GIT_RAW_BRANCH")" = "$BRANCH_ARG" ]; then
   TARGET_BRANCH=$GIT_RAW_BRANCH
 fi

@@ -28,6 +28,7 @@ import { locate, type ApprovalRow, type Env } from './approval-record';
 import type { ResultCodeName } from './result-codes';
 import { isUnavailable, loadPolicyFromBase, type ShipPolicy } from './ship-policy';
 import { readConfigKeyWithRoot, resolveStateRoot } from './state-root';
+import { currentBranch } from './jj';
 
 export const PLAN_MODES = ['off', 'warn', 'require'] as const;
 export type PlanMode = typeof PLAN_MODES[number];
@@ -395,7 +396,7 @@ export function finishPlan(cwd: string, base: string, line: string | undefined, 
 export function recordFinishPlan(cwd: string, record: PlanRecord | undefined): void {
   const run = (args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 30_000 }).stdout?.trim();
   const file = run(['rev-parse', '--git-path', FINISH_PLAN_FILE]);
-  const branch = run(['branch', '--show-current']);
+  const branch = currentBranch(process.cwd(), run(['branch', '--show-current']));
   const head = run(['rev-parse', '--verify', '-q', 'HEAD']);
   if (!file) return;
   try {

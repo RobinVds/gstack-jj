@@ -22,6 +22,7 @@ import { ghSpawnSync } from './gh-poll';
 import { detectGitHost, parseRemoteUrl, type DetectedGitHost, type GitHost } from './git-host';
 import { extractVersion } from './version-source';
 import { BIN_DIR, runBashSync, runScriptSync, scriptInvocation } from './script-invocation';
+import { currentBranch } from './jj';
 
 /** `timedOut`: the call's own time limit stopped the process (spawnSync's ETIMEDOUT), whatever exit status it then gave. */
 export interface Run { status: number | null; stdout: string; stderr: string; timedOut?: boolean }
@@ -544,7 +545,7 @@ export function stampedFiles(policy: Record<string, any> | null, cwd: string, re
 export function fragmentPath(policy: Record<string, any> | null, cwd: string): string | null {
   const dir = policy?.changelog_fragments?.dir;
   if (typeof dir !== 'string') return null;
-  return `${dir.replace(/\/+$/, '')}/${fragmentSlug(git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).stdout.trim())}.md`;
+  return `${dir.replace(/\/+$/, '')}/${fragmentSlug(currentBranch(cwd, git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).stdout))}.md`;
 }
 
 /** The paths a lane receipt may ignore: release metadata except TODOS.md, whose Step 14 edit reruns the lanes (ship/SKILL.md Step 16). */

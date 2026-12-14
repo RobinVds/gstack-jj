@@ -1740,7 +1740,7 @@ describe('fork-diet fast-path parity and execve budget', () => {
         'gstack-update-check', 'gstack-repo-mode', 'gstack-slug',
         'gstack-lease', 'gstack-lock.sh', 'gstack-install-verdict.sh',
         'gstack-config', 'gstack-session-kind', 'gstack-remote-identity.sh',
-        'gstack-timeline-log', 'gstack-brain-enqueue',
+        'gstack-timeline-log', 'gstack-brain-enqueue', 'gstack-vcs',
       ]) {
         const src = path.join(ROOT, 'bin', name);
         if (fs.existsSync(src)) {

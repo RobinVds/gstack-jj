@@ -17,6 +17,7 @@ import { prExternalPriorRounds, type PrPriorTotals } from './pr-review-history';
 import { extractReceipt, receiptRuns, runId, sameRun } from './ship-receipt';
 import { spawnSync } from './spawn-sync';
 import { resolveStateRoot } from './state-root';
+import { currentBranch } from './jj';
 
 export const START_UUID = /^[0-9a-f-]{36}$/i;
 const START_SKILLS = new Set(['review', 'review-fix-check', 'adversarial-review', 'edge-case-audit', 'codex-review', 'ship']);
@@ -843,8 +844,8 @@ export function discoverOpenPrHistory(
   const url = String(origin.stdout ?? '').trim();
   if (origin.status !== 0 || !url || !parseRemoteUrl(url).hosted) return null;
   const br = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd, encoding: 'utf8', timeout: 10_000, env: gitEnv });
-  const branch = String(br.stdout ?? '').trim();
-  if (br.status !== 0 || !branch || branch === 'HEAD' || branch === base) return null;
+  const branch = currentBranch(cwd, String(br.stdout ?? ''));
+  if (!branch || !branch || branch === 'HEAD' || branch === base) return null;
   const pr = ghSpawnSync(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number', '--jq', '.[0].number // empty'], { cwd, encoding: 'utf8', timeout: 15_000, env: gitEnv });
   const prNum = String(pr.stdout ?? '').trim();
   if (pr.status !== 0 || !/^\d+$/.test(prNum)) return null;

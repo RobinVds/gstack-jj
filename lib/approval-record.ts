@@ -39,6 +39,7 @@ import { scan, type Finding } from './redact-engine';
 import type { ResultCodeName } from './result-codes';
 import { resolveStateRoot } from './state-root';
 import { isSecurityFinding, REDACTED_FINDING, REDACTED_REASON, REDACTED_WORDS } from './security-findings';
+import { currentBranch } from './jj';
 
 export const OUTCOMES = ['approved', 'rejected', 'pending', 'standing'] as const;
 export type Outcome = typeof OUTCOMES[number];
@@ -102,7 +103,7 @@ export function locate(o: { cwd: string; env: Env; branch?: string }): StoreLoca
   let branch = o.branch?.trim();
   if (!branch) {
     const r = git(o.cwd, ['symbolic-ref', '--short', '-q', 'HEAD']);
-    branch = r.status === 0 ? r.stdout.trim() : '';
+    branch = currentBranch(o.cwd, r.status === 0 ? r.stdout : '');
   }
   if (!branch) return { code: 'APPROVAL_RECORD_NO_BRANCH', message: `no branch at ${o.cwd} (detached HEAD or not a git repository)` };
   const stateRoot = resolveStateRoot(o.env);

@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-ship-receipt — the handoff record, identifiers first (plan C5).
  *
@@ -86,6 +87,7 @@ import { readMechanicalLines } from '../lib/ship-mechanical';
 import { patchId, productPatchAgainstBase, productRules, productSpec, verifiedOutputs } from '../lib/ship-receipt-patch';
 import { runCalls } from '../lib/ship-clock';
 import { computePromptSha, findMissingFlagOperands, runManifestFromCli, verifyReceiptManifestBinding, verifyRunManifest, type RunManifest } from '../lib/run-manifest';
+import { currentBranch } from '../lib/jj';
 
 const HELP = `gstack-ship-receipt — the \`\`\`gstack-ship-receipt\`\`\` block (docs/ship-policy.md#ship-receipt)
 
@@ -1622,7 +1624,7 @@ const runsBlockLeaks = (body: string) => publicReceiptLeaks({ [RUNS_FENCE]: rece
  * open, since a merged or closed PR's body is a record (GST-4105).
  */
 function prOffBranch(rest: string[], pr: string): string | null {
-  const branch = git(['branch', '--show-current']), repo = flag(rest, '--repo');
+  const branch = currentBranch(process.cwd(), git(['branch', '--show-current'])), repo = flag(rest, '--repo');
   if (!branch) return `this checkout has no branch, so PR #${pr} cannot be matched to it`;
   const remote = git(['config', '--get', `branch.${branch}.pushRemote`]) || git(['config', '--get', 'remote.pushDefault']) || 'origin';
   const pushTo = /([^/:]+)\/([^/]+?)(?:\.git)?\/*$/.exec(git(['config', '--get', `remote.${remote}.pushurl`]) || git(['config', '--get', `remote.${remote}.url`]) || '');

@@ -29,6 +29,7 @@ import { agentWords } from './gate-list';
 import { resolveStateRoot } from './state-root';
 import type { GateItem } from './gate-list';
 import type { DecisionRow, FindingRow } from './headless-artifacts';
+import { currentBranch } from './jj';
 
 export type ChallengeRow = FindingRow & { user_challenge?: boolean; changes?: string; settled_by?: string; owner_quote?: number; narrows_quote?: number; resolves?: string };
 /** `basis`: what the owner decides on an owner-page item; an owner answer to the same key and basis at an earlier revision carries (ownerSettled). */
@@ -50,7 +51,7 @@ export interface OwnerReply { text: string; at?: string; id?: string }
 
 export function ledgerWords(cwd: string, env: NodeJS.ProcessEnv = process.env): OwnerReply[] {
   const head = spawnSync('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd, encoding: 'utf8', timeout: 10_000 });
-  const branch = head.status === 0 ? head.stdout.trim() : '';
+  const branch = currentBranch(cwd, head.status === 0 ? head.stdout : '');
   if (!branch) return [];
   const stateRoot = resolveStateRoot(env);
   const pinned = sanitizeSlug((env.GSTACK_PROJECT_SLUG ?? '').trim());

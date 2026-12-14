@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+"$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" sync 2>/dev/null || true # gstack-jj: jj workspace git view (docs/JJ.md)
 # gstack-review-log — atomically log a review result
 # Usage: gstack-review-log [--finish TOKEN] [--findings FILE] [--payload JSON | [--] JSON]
 #        (flags may appear before, between, or after the JSON payload)
@@ -215,7 +216,7 @@ mkdir -p "$GSTACK_HOME/projects/$SLUG"
 export GSTACK_REVIEW_DIR="$GSTACK_HOME/projects/$SLUG"
 export GSTACK_REVIEW_STATE_ROOT="$GSTACK_HOME"
 export GSTACK_REVIEW_REPO="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-export GSTACK_REVIEW_BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse HEAD 2>/dev/null || true)"
+export GSTACK_REVIEW_BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || "$(dirname "${BASH_SOURCE[0]}")/gstack-vcs" branch 2>/dev/null | grep . || git rev-parse HEAD 2>/dev/null || true)"
 export GSTACK_REVIEW_LIB="$SCRIPT_DIR/../lib/review-evidence.ts"
 export GSTACK_SHIP_BUDGET_LIB="$SCRIPT_DIR/../lib/ship-budget.ts"
 case "$(uname -s)" in

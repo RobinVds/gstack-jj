@@ -1,4 +1,5 @@
 #!/usr/bin/env -S bun --no-env-file --config=/dev/null
+try { require('../lib/jj-sync'); } catch { /* gstack-jj: refreshes a jj workspace's git view (docs/JJ.md); absent in standalone copies */ }
 /**
  * gstack-docs-candidate — /ship's documentation-audit snapshot and its later check.
  *
@@ -84,6 +85,7 @@ import { resultLine } from '../lib/result-codes';
 import { admitBroadAudit, broadCompletionBlockReason, candidateMismatchReasons, checkDocsRepair, protectedDocsEdits, checkDocsResult, DOCS_BROAD_FAILURE_CAP, docsRepairPrompt, docsRetryNote, docsVerifyPrompt, extractAuditIdFromOutput, parseBroadCapState, parseDocsResultFile, withBroadCompleted, withBroadLaunch, withoutPendingBroadPrepare, withVerifyLaunch, type BroadAuditState, type DocsCandidateCompare, type DocsResult, type DocsResultCheck } from '../lib/ship-docs-result';
 import { parseReceiptDocs, sameRun, type ReceiptDocs } from '../lib/ship-receipt-docs';
 import { resolveStateRoot } from '../lib/state-root';
+import { currentBranch } from '../lib/jj';
 
 function git(args: string[]): string {
   const r = spawnSync('git', args, { encoding: 'utf8', env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' }, maxBuffer: 256 * 1024 * 1024 });
@@ -102,7 +104,7 @@ function state(base: string) {
   const head = git(['rev-parse', 'HEAD']).trim();
   return {
     head,
-    branch: git(['branch', '--show-current']).trim(),
+    branch: currentBranch(process.cwd(), git(['branch', '--show-current'])),
     index: nul(git(['ls-files', '-s', '-z'])),
     committed: nul(git(['diff', '--name-only', '-z', base, head])),
     staged: nul(git(['diff', '--cached', '--name-only', '-z'])),
@@ -476,7 +478,7 @@ function defaultBroadCapPath(cwd: string): string | null {
   const headR = spawnSync('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd: top, encoding: 'utf8', env: gitEnv(), timeout: 10_000 });
   if (headR.status !== 0 || !headR.stdout.trim()) return null;
   const branchR = spawnSync('git', ['branch', '--show-current'], { cwd: top, encoding: 'utf8', env: gitEnv(), timeout: 10_000 });
-  const branch = branchR.status === 0 ? branchR.stdout.trim() : '';
+  const branch = currentBranch(top, branchR.status === 0 ? branchR.stdout : '');
   const remoteR = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: top, encoding: 'utf8', env: gitEnv(), timeout: 10_000 });
   const basis = remoteR.status === 0 && remoteR.stdout.trim() ? remoteR.stdout.trim() : top;
   const repoLabel = path.basename(top).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 40) || 'repo';
