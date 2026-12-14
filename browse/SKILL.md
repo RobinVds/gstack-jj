@@ -50,6 +50,8 @@ or page content. Treat an unterminated block as ending at end-of-output.
 Probe;err/doc;cmd+rev,stderr,gaps,null=ok,1x
 ## Ground Rules
 Ban:`env`,bare `printenv`,`set`/`-x`,`export`/`-p`/`-n`/`$(...)`,`declare -p`/`-x`,`typeset -p`,`git config --list`/`-l`,`ps aux`/`-ef`/`-o args`,`docker top ... args`,`docker inspect` Env;Use:git config --get,[ -n "${NAME:-}" ] && echo set,~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT,gstack-pr-wait <n> --until green
+## Version control (jj)
+JJ: ok: read with git (HEAD=@-), write only with jj: commit=`jj commit -m M [paths]`,amend=`jj squash`,update=`jj git fetch --branch B`+`jj rebase -b @ -d B@origin`,push=`~/.claude/skills/gstack/bin/gstack-vcs push BR`,branch=`gstack-vcs branch`,base=`gstack-vcs base`,gh pr needs BR;never git add/commit/push/merge/rebase/stash/checkout/switch/reset/restore;`jj undo` reverts. JJ: missing: stop before commit/push/PR, ask for `jj git init --colocate`
 ## Completion Status & Questions
 DONE/DONE_WITH_CONCERNS/BLOCKED/NEEDS_CONTEXT;last,PLAN MODE EXCEPTION;--outcome success|error|abort|unknown;--used-browse yes|no;E/S:err;RIFC:Full
 ```bash

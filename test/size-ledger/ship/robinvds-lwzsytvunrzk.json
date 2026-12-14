@@ -1,0 +1,4 @@
+{
+  "bytes": 884,
+  "why": "gstack-jj: /gstack-ship runs on jj (bookmark, jj fetch and rebase, gstack-vcs push) and the preamble gains the jj version-control line (docs/JJ.md)"
+}

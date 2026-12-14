@@ -15,26 +15,19 @@ git remote get-url origin 2>/dev/null
   - `glab auth status 2>/dev/null` succeeds → platform is **GitLab** (covers self-hosted)
   - Neither → **unknown** (use git-native commands only)
 
-Determine which branch this PR/MR targets, or the repo's default branch if no
-PR/MR exists. Use the result as "the base branch" in all subsequent steps.
+Determine which branch this PR/MR targets. The repo is a jj repository
+(gstack-jj, docs/JJ.md), whose HEAD is always detached, so ask the jj adapter:
 
-**If GitHub:**
-1. `gh pr view --json baseRefName -q .baseRefName` — if succeeds, use it
-2. `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` — if succeeds, use it
+```bash
+~/.claude/skills/gstack/bin/gstack-vcs base
+```
 
-**If GitLab:**
-1. `glab mr view -F json 2>/dev/null` and extract the `target_branch` field — if succeeds, use it
-2. `glab repo view -F json 2>/dev/null` and extract the `default_branch` field — if succeeds, use it
-
-**Git-native fallback (if unknown platform, or CLI commands fail):**
-1. `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||'`
-2. If that fails: `git rev-parse --verify origin/main 2>/dev/null` → use `main`
-3. If that fails: `git rev-parse --verify origin/master 2>/dev/null` → use `master`
-
-If all fail, fall back to `main`.
+It prints the open PR's base for this change's bookmark, else the nearest pushed
+bookmark below the change (a stacked PR targets the PR under it), else the trunk
+bookmark (`main`). Use the result as "the base branch" in all subsequent steps.
 
 Print the detected base branch name. In every subsequent `git diff`, `git log`,
-`git fetch`, `git merge`, and PR/MR creation command, substitute the detected
+`jj git fetch`, `jj rebase`, and PR/MR creation command, substitute the detected
 branch name wherever the instructions say "the base branch" or `<default>`.
 
 ---
@@ -45,7 +38,7 @@ branch name wherever the instructions say "the base branch" or `<default>`.
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null || true)
 [ -n "$SLUG" ] || SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null || true)
-[ -n "$BRANCH" ] || BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo 'no-branch')
+[ -n "$BRANCH" ] || BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null | tr '/' '-' | grep . || echo 'no-branch')
 DESIGN=$(~/.claude/skills/gstack/bin/gstack-design-doc-find "$SLUG" "$BRANCH")
 [ -n "$DESIGN" ] && echo "Design doc found: $DESIGN" || echo "No design doc found"
 ```
@@ -196,7 +189,7 @@ Fresh RESTORE_PATH, beside its phase artifacts in the git-excluded `.gstack/tmp/
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null)
 _AP="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.gstack/tmp/autoplan"; mkdir -p "$_AP" && chmod 700 "$_AP"
 _EX=$(git rev-parse --git-path info/exclude 2>/dev/null) && mkdir -p "${_EX%/*}" && { grep -qxF /.gstack/tmp/ "$_EX" 2>/dev/null || echo /.gstack/tmp/ >> "$_EX"; }
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')
+BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null | tr '/' '-')
 DATETIME=$(date +%Y%m%d-%H%M%S)
 echo "SLUG=$SLUG"
 echo "RESTORE_PATH=$_AP/${BRANCH}-autoplan-restore-${DATETIME}.md"

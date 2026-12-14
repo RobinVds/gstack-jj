@@ -961,7 +961,7 @@ After the Test review decision gate, record the approved test requirements in an
 ```bash
 GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null)
-RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || true)
+RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || ~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null || true)
 BRANCH_SOURCE="git-raw"; [ -n "$RAW_BRANCH" ] || { RAW_BRANCH="$BRANCH"; BRANCH_SOURCE="unverified"; }
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null) && mkdir -p "$GSTACK_STATE_ROOT/projects/$SLUG" && echo "PROJECT_DIR: $GSTACK_STATE_ROOT/projects/$SLUG"  # sets SLUG and BRANCH
 TEST_PLAN_USER=$(whoami)

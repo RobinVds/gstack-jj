@@ -196,10 +196,10 @@ Append a `## Testing` section:
 ### B8. Commit
 
 ```bash
-git status --porcelain
+jj diff --summary
 ```
 
-Only commit if there are changes. Stage the bootstrap's own files by name (config, test directory, TESTING.md, CLAUDE.md, .github/workflows/test.yml if created); if unrelated edits are already staged, stop and ask before committing:
-`git commit -m "chore: bootstrap test framework ({framework name})"` (or `"chore: update test guidance"` for a B6/B7 legacy-line upgrade)
+Only commit if there are changes. Commit the bootstrap's own files by name (config, test directory, TESTING.md, CLAUDE.md, .github/workflows/test.yml if created); other edits stay in the working copy:
+`jj commit -m "chore: bootstrap test framework ({framework name})" <those files>` (or `"chore: update test guidance"` for a B6/B7 legacy-line upgrade)
 
 ---

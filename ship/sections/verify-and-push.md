@@ -133,6 +133,8 @@ states its reason and nothing more. Then continue to Step 17.
 
 **Credential pre-push guard — run before the push:**
 
+In a jj repo skip this guard block and its offer: `jj git push` runs no git hooks, so a pre-push hook never fires. The secret scan in Step 16 is the guard.
+
 ```bash
 _REDACT_PREPUSH=$(~/.claude/skills/gstack/bin/gstack-config get redact_prepush_hook 2>/dev/null || echo "false")
 _HOOK_PATH=$(git rev-parse --git-path hooks/pre-push 2>/dev/null || echo "")
@@ -217,7 +219,7 @@ A new PR or an existing draft needs no question: Step 19 creates or keeps the dr
 
 It checks the branch, the offer, the gate above (`--gate-open <n>`, `--host <platform>` only if auto-detection stops; `--gate-open-approved` is B),
 the sealed and push guards, then `git ls-remote --heads origin refs/heads/<branch-name>` against HEAD: a failed lookup STOPs,
-a match is `already_pushed` (Step 18), else `git push -u`. It ends with
+a match is `already_pushed` (Step 18), else it pushes the bookmark with `gstack-vcs push` (jj). It ends with
 `PUSH: pushed|already_pushed|failed …`; quote it.
 
 **If the push fails, STOP.** No Step 19 or publication claim. Report the error:
@@ -259,7 +261,7 @@ echoed): an open PR at HEAD takes pr-body's existing-PR path (body and title onl
 Log metrics for `/retro` through `gstack-review-log`; it takes **no path argument**.
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-review-log '{"skill":"ship","timestamp":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'","coverage_pct":COVERAGE_PCT,"coverage_schema":2,"coverage_pct_value":COVERAGE_PCT_VALUE,"weak_gaps":WEAK_GAPS,"tests_extended":TESTS_EXTENDED,"tests_rejected":TESTS_REJECTED,"regression_proof":REGRESSION_PROOF,"plan_items_total":PLAN_TOTAL,"plan_items_done":PLAN_DONE,"verification_result":"VERIFY_RESULT","version":"VERSION","branch":"'"$(git rev-parse --abbrev-ref HEAD)"'"}'
+~/.claude/skills/gstack/bin/gstack-review-log '{"skill":"ship","timestamp":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'","coverage_pct":COVERAGE_PCT,"coverage_schema":2,"coverage_pct_value":COVERAGE_PCT_VALUE,"weak_gaps":WEAK_GAPS,"tests_extended":TESTS_EXTENDED,"tests_rejected":TESTS_REJECTED,"regression_proof":REGRESSION_PROOF,"plan_items_total":PLAN_TOTAL,"plan_items_done":PLAN_DONE,"verification_result":"VERIFY_RESULT","version":"VERSION","branch":"'"$(~/.claude/skills/gstack/bin/gstack-vcs branch)"'"}'
 ```
 
 Substitute from earlier steps:

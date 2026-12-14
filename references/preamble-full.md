@@ -293,6 +293,21 @@ jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg skill "SKILL_NAME" --arg 
 - Ask each question once, after checking what you can yourself; until it is answered, list it as one waiting line in later updates instead of asking again.
 - Open every file you hand over and remove placeholders first: TODO, `<fill in>`, lorem ipsum, broken links and images.
 
+## Version control (jj)
+
+This fork runs on Jujutsu. `JJ: ok` above: read with git as written (`diff`, `log`, `show`, `merge-base` see jj's commits; HEAD is `@-`), but write only with jj. `JJ: missing`: stop before any commit, push or PR and ask the user to run `jj git init --colocate`.
+
+| A step says | Run |
+|---|---|
+| `git add` + `git commit -m M [paths]` | `jj commit -m M [paths]` (no staging; paths limit it) |
+| amend / fixup | `jj squash` |
+| `git fetch` + `git merge origin/<base>` | `jj git fetch --branch <base>` + `jj rebase -b @ -d <base>@origin` |
+| `git push` | `~/.claude/skills/gstack/bin/gstack-vcs push <branch>` |
+| current branch | `~/.claude/skills/gstack/bin/gstack-vcs branch` (base: `~/.claude/skills/gstack/bin/gstack-vcs base`) |
+| `gh pr view`/`gh pr checks` with no PR | add the branch: `gh pr view <branch>` |
+
+Never run `git add`, `commit`, `push`, `merge`, `rebase`, `stash`, `checkout`, `switch`, `reset` or `restore`. Undo a jj mistake with `jj undo`.
+
 ## Completion Status Protocol
 
 When completing a skill workflow, report status using one of:

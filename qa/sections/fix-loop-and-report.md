@@ -110,8 +110,7 @@ Keep valid red regressions; narrowly correct a proved fixture/test error or repo
 ### Commit Template (8d)
 
 ```bash
-git add <only-verified-source-and-regression-files>
-git commit -m "fix(qa): ISSUE-NNN — short description"
+jj commit -m "fix(qa): ISSUE-NNN — short description" <only-verified-source-and-regression-files>
 ```
 
 ### Project Context Outcome Report (Phase 10)
@@ -121,7 +120,7 @@ GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null) && mkdir -p "$GSTACK_STATE_ROOT/projects/$SLUG" && echo "PROJECT_DIR: $GSTACK_STATE_ROOT/projects/$SLUG"
 ```
 Write to `<PROJECT_DIR>/{user}-{branch}-test-outcome-{datetime}.md` (`PROJECT_DIR` printed above)
-from `git config user.name`, `git branch --show-current` (else `unknown-user`, `detached`;
+from `git config user.name`, `~/.claude/skills/gstack/bin/gstack-vcs branch` (else `unknown-user`, `detached`;
 non-alphanumerics → `-`) and UTC `YYYYMMDDTHHMMSSZ`.
 
 **Summary:** total issues, verified/best-effort/reverted fixes and deferred issues.

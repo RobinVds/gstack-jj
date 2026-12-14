@@ -9,7 +9,7 @@ non-GitHub remote there is nothing to triage yet:
 if ! command -v gh >/dev/null 2>&1; then echo "PR: skip (gh not installed)"
 elif ! gh auth status >/dev/null 2>&1; then echo "PR: skip (gh not logged in)"
 elif ! _GH_ERR=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>&1 >/dev/null); then echo "PR: skip (not a GitHub remote: $(printf '%s' "$_GH_ERR" | head -1))"
-elif _PR_ERR=$(gh pr view --json number -q .number 2>&1 >/dev/null); then echo "PR: exists"
+elif _PR_ERR=$(gh pr view "$(~/.claude/skills/gstack/bin/gstack-vcs branch --existing)" --json number -q .number 2>&1 >/dev/null); then echo "PR: exists"
 else case "$_PR_ERR" in *"no pull requests found"*) echo "PR: skip (no PR yet)" ;; *) echo "PR: skip (PR lookup failed: $(printf '%s' "$_PR_ERR" | head -1))" ;; esac
 fi
 ```

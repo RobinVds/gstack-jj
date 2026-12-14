@@ -56,7 +56,7 @@ Before anything else, audit the system for review context. Run:
 ```
 git log --oneline -30  # Recent history
 git diff <base> --stat  # What's already changed
-git stash list  # Any stashed work
+jj log -r 'heads(mine() & ~::trunk()) ~ ::@' --limit 10  # Other unfinished work (jj has no stash)
 grep -r "TODO\|FIXME\|HACK\|XXX" -l --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=.git . | head -30
 git log --since=30.days --name-only --format="" | sort | uniq -c | sort -rn | head -20  # Recently touched files
 ```
@@ -67,7 +67,7 @@ Then read CLAUDE.md, TODOS.md, and any existing architecture docs.
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null || true)
 [ -n "$SLUG" ] || SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null || true)
-[ -n "$BRANCH" ] || BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo 'no-branch')
+[ -n "$BRANCH" ] || BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null | tr '/' '-' | grep . || echo 'no-branch')
 DESIGN=$(~/.claude/skills/gstack/bin/gstack-design-doc-find "$SLUG" "$BRANCH")
 [ -n "$DESIGN" ] && echo "Design doc found: $DESIGN" || echo "No design doc found"
 ```
