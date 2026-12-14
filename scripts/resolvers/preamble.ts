@@ -50,6 +50,7 @@ import { generateConfusionProtocol } from './preamble/generate-confusion-protoco
 import { generateEvidenceDirective } from './preamble/generate-evidence-directive';
 import { generateContextHealth } from './preamble/generate-context-health';
 import { generateGroundRules } from './preamble/generate-ground-rules';
+import { generateVersionControl } from './preamble/generate-version-control';
 
 // Tier 3+ repo mode + search
 import { generateRepoModeSection } from './preamble/generate-repo-mode-section';
@@ -110,6 +111,7 @@ export const PREAMBLE_PIECES: readonly PreamblePiece[] = [
   { id: 'repo-mode', minTier: 3, render: () => generateRepoModeSection() },
   { id: 'search-before-building', minTier: 3, render: generateSearchBeforeBuildingSection },
   { id: 'ground-rules', minTier: 1, render: generateGroundRules },
+  { id: 'version-control', minTier: 1, render: generateVersionControl },
   { id: 'completion-status', minTier: 1, render: generateCompletionStatus },
 ];
 

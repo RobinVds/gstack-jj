@@ -695,21 +695,16 @@ describe('BASE_BRANCH_DETECT resolver', () => {
   // Find a generated SKILL.md that uses the placeholder (ship is guaranteed to)
   const shipContent = readShipUnion();
 
-  test('resolver output contains PR base detection command', () => {
-    expect(shipContent).toContain('gh pr view --json baseRefName');
-  });
-
-  test('resolver output contains repo default branch detection command', () => {
-    expect(shipContent).toContain('gh repo view --json defaultBranchRef');
+  // gstack-jj: the base comes from bin/gstack-vcs base (open PR's base, else the
+  // stack's pushed bookmark below, else trunk), covered by test/gstack-vcs.test.ts.
+  test('resolver output resolves the base through gstack-vcs', () => {
+    expect(shipContent).toContain('gstack-vcs base');
   });
 
   test('resolver output contains GitLab CLI commands', () => {
     expect(shipContent).toContain('glab');
   });
 
-  test('resolver output contains git-native fallback', () => {
-    expect(shipContent).toContain('git symbolic-ref');
-  });
 });
 
 describe('GitLab support in generated skills', () => {

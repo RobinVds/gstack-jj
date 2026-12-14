@@ -133,8 +133,9 @@ describe('branch slug hygiene (#2550, #1851)', () => {
       path.join(ROOT, 'ship', 'sections', 'plan-completion.md'),
       'utf-8',
     );
+    // gstack-jj: the raw name comes from gstack-vcs (the jj bookmark; git's branch in a plain repo).
     expect(rendered).toContain(
-      `BRANCH=$(git branch --show-current 2>/dev/null | tr '/' '-' | tr -cd 'a-zA-Z0-9._-')`,
+      `BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null | tr '/' '-' | tr -cd 'a-zA-Z0-9._-')`,
     );
   });
 

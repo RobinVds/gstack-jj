@@ -3282,7 +3282,7 @@ describe('/review progressive-disclosure token budget and contract invariants', 
       expect(startIdx).toBeGreaterThan(-1);
       expect(selectIdx).toBeGreaterThan(startIdx);
       expect(finishIdx).toBeGreaterThan(selectIdx);
-      expect(doc).toContain('`main`/`master`');
+      expect(doc).toContain('gstack-vcs base');   // gstack-jj: base = open PR's base, else stack, else trunk (test/gstack-vcs.test.ts)
       expect(doc).toContain('before reading diff/code');
       expect(doc).toContain('git diff "$DIFF_BASE"');
       expect(doc).toContain('each file from `git ls-files --others --exclude-standard`');

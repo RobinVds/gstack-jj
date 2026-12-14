@@ -50,7 +50,7 @@ Ask with AskUserQuestion in the AskUserQuestion Format. List each failure the sa
 **If "Investigate and fix now":**
 - One read-only root-cause pass. If the cause is still unclear, reproduce it with a focused failing test and trace it to the root cause before the fix.
 - Fix the pre-existing failure.
-- Commit the fix separately from the branch's changes: \`git commit -m "fix: pre-existing test failure in <test-file>"\`
+- Commit the fix separately from the branch's changes: \`jj commit -m "fix: pre-existing test failure in <test-file>" <fixed files>\`
 - Continue with the workflow.
 
 **If "Add as P0 TODO":**

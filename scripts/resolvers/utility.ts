@@ -38,7 +38,7 @@ export function generateSlugSetup(ctx: TemplateContext): string {
 SLUG=$(${ctx.paths.binDir}/gstack-slug --get SLUG 2>/dev/null) && mkdir -p "$GSTACK_STATE_ROOT/projects/$SLUG" && echo "PROJECT_DIR: $GSTACK_STATE_ROOT/projects/$SLUG"`;
 }
 
-export function generateBaseBranchDetect(_ctx: TemplateContext): string {
+export function generateBaseBranchDetect(ctx: TemplateContext): string {
   return `## Step 0: Detect platform and base branch
 
 First, detect the git hosting platform from the remote URL:
@@ -54,34 +54,27 @@ git remote get-url origin 2>/dev/null
   - \`glab auth status 2>/dev/null\` succeeds → platform is **GitLab** (covers self-hosted)
   - Neither → **unknown** (use git-native commands only)
 
-Determine which branch this PR/MR targets, or the repo's default branch if no
-PR/MR exists. Use the result as "the base branch" in all subsequent steps.
+Determine which branch this PR/MR targets. The repo is a jj repository
+(gstack-jj, docs/JJ.md), whose HEAD is always detached, so ask the jj adapter:
 
-**If GitHub:**
-1. \`gh pr view --json baseRefName -q .baseRefName\` — if succeeds, use it
-2. \`gh repo view --json defaultBranchRef -q .defaultBranchRef.name\` — if succeeds, use it
+\`\`\`bash
+${ctx.paths.binDir}/gstack-vcs base
+\`\`\`
 
-**If GitLab:**
-1. \`glab mr view -F json 2>/dev/null\` and extract the \`target_branch\` field — if succeeds, use it
-2. \`glab repo view -F json 2>/dev/null\` and extract the \`default_branch\` field — if succeeds, use it
-
-**Git-native fallback (if unknown platform, or CLI commands fail):**
-1. \`git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||'\`
-2. If that fails: \`git rev-parse --verify origin/main 2>/dev/null\` → use \`main\`
-3. If that fails: \`git rev-parse --verify origin/master 2>/dev/null\` → use \`master\`
-
-If all fail, fall back to \`main\`.
+It prints the open PR's base for this change's bookmark, else the nearest pushed
+bookmark below the change (a stacked PR targets the PR under it), else the trunk
+bookmark (\`main\`). Use the result as "the base branch" in all subsequent steps.
 
 Print the detected base branch name. In every subsequent \`git diff\`, \`git log\`,
-\`git fetch\`, \`git merge\`, and PR/MR creation command, substitute the detected
+\`jj git fetch\`, \`jj rebase\`, and PR/MR creation command, substitute the detected
 branch name wherever the instructions say "the base branch" or \`<default>\`.
 
 ---`;
 }
 
-export function generateBaseBranchDetectCompact(_ctx: TemplateContext): string {
+export function generateBaseBranchDetectCompact(ctx: TemplateContext): string {
   return `## Step 0: Detect platform and base branch
-Base: \`gh pr view --json baseRefName -q .baseRefName\` / \`gh repo view --json defaultBranchRef -q .defaultBranchRef.name\` (GH); \`glab mr view -F json\` \`target_branch\` / \`glab repo view -F json\` \`default_branch\` (GL); \`origin/HEAD\`→\`origin/main\`→\`origin/master\`→\`main\`. Use as base.`;
+Base: \`${ctx.paths.binDir}/gstack-vcs base\` (open PR's base, else the stack's pushed bookmark below, else trunk); GitLab: \`glab mr view -F json\` \`target_branch\`. Use as base.`;
 }
 
 export function generateDeployBootstrap(_ctx: TemplateContext): string {

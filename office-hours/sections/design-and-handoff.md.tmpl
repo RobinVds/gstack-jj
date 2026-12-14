@@ -61,7 +61,7 @@ Write the design document to the project directory.
 ```bash
 {{SLUG_SETUP}}
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null)
-RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || ~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null || true)
 [ -n "$RAW_BRANCH" ] || RAW_BRANCH="$BRANCH"
 USER=$(whoami)
 DATETIME=$(date +%Y%m%d-%H%M%S)

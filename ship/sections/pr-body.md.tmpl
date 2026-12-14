@@ -23,7 +23,7 @@ Prepare the title in a private file; Step 19 posts that file, never a shell stri
 5. **Plain title:** run `~/.claude/skills/gstack/bin/gstack-plain-title check --title-file "$TITLE_FILE"`. On
    `refused=<n>`, rewrite the file's front in everyday words (each `PLAIN_TITLE:` line names the word) and
    rerun until `ok`, `exempt` or `none`; an existing PR's title is rewritten the same way. Then
-   `gstack-plain-title check --branch "$(git branch --show-current)" --mode warn` and print its last line;
+   `gstack-plain-title check --branch "$(~/.claude/skills/gstack/bin/gstack-vcs branch)" --mode warn` and print its last line;
    a pushed branch is never renamed.
 
 Save the title file name for Step 19.
@@ -42,7 +42,7 @@ then return here for a new lookup and a fresh body before publishing.
    ```bash
    GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
    SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG)
-   CURRENT_BRANCH=$(git branch --show-current)
+   CURRENT_BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch)
    SPEC_ARCHIVES="$GSTACK_STATE_ROOT/projects/$SLUG/specs"
    ```
 2. Read archive frontmatter as data, never shell source. Select an exact

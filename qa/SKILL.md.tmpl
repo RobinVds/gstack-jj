@@ -102,7 +102,7 @@ Every 5 fixes & after any revert: **STOP immediately** after 2 reverts or unrela
 Re-run affected contracts/happy paths; caller-required rechecks cannot be skipped as unaffected and blocked/inconclusive rechecks never verify repairs. Recheck browser score (n/a worst-case); warn on regressions.
 
 ## Phase 10: Report
-Write Output Structure + `<PROJECT_DIR>/{user}-{branch}-test-outcome-{datetime}.md` (`git config user.name`, `git branch --show-current` or `unknown-user`/`detached`, UTC `YYYYMMDDTHHMMSSZ`).
+Write Output Structure + `<PROJECT_DIR>/{user}-{branch}-test-outcome-{datetime}.md` (`git config user.name`, `~/.claude/skills/gstack/bin/gstack-vcs branch` or `unknown-user`/`detached`, UTC `YYYYMMDDTHHMMSSZ`).
 
 ## Phase 11: TODOS.md Update
 If `TODOS.md` exists: add deferred, mark fixed.

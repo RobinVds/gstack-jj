@@ -196,11 +196,11 @@ Append a \`## Testing\` section:
 ### B8. Commit
 
 \`\`\`bash
-git status --porcelain
+jj diff --summary
 \`\`\`
 
-Only commit if there are changes. Stage the bootstrap's own files by name (config, test directory, TESTING.md, CLAUDE.md, .github/workflows/test.yml if created); if unrelated edits are already staged, stop and ask before committing:
-\`git commit -m "chore: bootstrap test framework ({framework name})"\` (or \`"chore: update test guidance"\` for a B6/B7 legacy-line upgrade)
+Only commit if there are changes. Commit the bootstrap's own files by name (config, test directory, TESTING.md, CLAUDE.md, .github/workflows/test.yml if created); other edits stay in the working copy:
+\`jj commit -m "chore: bootstrap test framework ({framework name})" <those files>\` (or \`"chore: update test guidance"\` for a B6/B7 legacy-line upgrade)
 
 ---`;
 }
@@ -507,7 +507,7 @@ After the Test review decision gate, record the approved test requirements in an
 \`\`\`bash
 GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "\${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null)
-RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || true)
+RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || ~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null || true)
 BRANCH_SOURCE="git-raw"; [ -n "$RAW_BRANCH" ] || { RAW_BRANCH="$BRANCH"; BRANCH_SOURCE="unverified"; }
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null) && mkdir -p "$GSTACK_STATE_ROOT/projects/$SLUG" && echo "PROJECT_DIR: $GSTACK_STATE_ROOT/projects/$SLUG"  # sets SLUG and BRANCH
 TEST_PLAN_USER=$(whoami)
@@ -638,7 +638,7 @@ After producing the coverage diagram, write a test plan artifact so \`/qa\` and 
 \`\`\`bash
 GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "\${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null)
-RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || true)
+RAW_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || ~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null || true)
 BRANCH_SOURCE="git-raw"; [ -n "$RAW_BRANCH" ] || { RAW_BRANCH="$BRANCH"; BRANCH_SOURCE="unverified"; }
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null) && mkdir -p "$GSTACK_STATE_ROOT/projects/$SLUG" && echo "PROJECT_DIR: $GSTACK_STATE_ROOT/projects/$SLUG"
 USER=$(whoami)

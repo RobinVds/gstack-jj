@@ -182,8 +182,8 @@ but missing dispatched output still blocks continuation, even with a QA exceptio
    REVIEW_START. Missing dispatched output uses `status:"unavailable"`,
    `completed:false` and `converged:false`; fixes also require `converged:false`.
    Then commit named fixed files, if any
-   (`git add <fixed-files> && git commit -m "fix: pre-landing review fixes" --trailer "Review-Finding: <ledger_id or fingerprint> reader=<raised_by>"`,
-   one trailer per fixed finding: the receipt counts fixes by it).
+   (`jj commit -m "fix: pre-landing review fixes" -m "$(printf 'Review-Finding: %s\n' "<ledger_id or fingerprint> reader=<raised_by>" …)" <fixed-files>`:
+   the last `-m` holds one `Review-Finding:` trailer line per fixed finding, which the receipt counts fixes by).
 
 5. Output summary: `Pre-Landing Review: N issues — M auto-fixed, K asked (J fixed, L skipped), D deferred, O noted`
 

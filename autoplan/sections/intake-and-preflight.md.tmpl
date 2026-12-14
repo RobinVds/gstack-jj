@@ -6,7 +6,7 @@
 SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null || true)
 [ -n "$SLUG" ] || SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH 2>/dev/null || true)
-[ -n "$BRANCH" ] || BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo 'no-branch')
+[ -n "$BRANCH" ] || BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null | tr '/' '-' | grep . || echo 'no-branch')
 {{DESIGN_DOC_DISCOVERY}}
 ```
 If a design doc exists, read it; its problem statement, constraints and chosen
@@ -105,7 +105,7 @@ Fresh RESTORE_PATH, beside its phase artifacts in the git-excluded `.gstack/tmp/
 {{SLUG_EVAL}}
 _AP="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.gstack/tmp/autoplan"; mkdir -p "$_AP" && chmod 700 "$_AP"
 _EX=$(git rev-parse --git-path info/exclude 2>/dev/null) && mkdir -p "${_EX%/*}" && { grep -qxF /.gstack/tmp/ "$_EX" 2>/dev/null || echo /.gstack/tmp/ >> "$_EX"; }
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')
+BRANCH=$(~/.claude/skills/gstack/bin/gstack-vcs branch 2>/dev/null | tr '/' '-')
 DATETIME=$(date +%Y%m%d-%H%M%S)
 echo "SLUG=$SLUG"
 echo "RESTORE_PATH=$_AP/${BRANCH}-autoplan-restore-${DATETIME}.md"

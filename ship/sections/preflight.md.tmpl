@@ -82,9 +82,9 @@ repository-landing asks, including on Apple repos.
 Run `~/.claude/skills/gstack/bin/gstack-ship-preflight --base <base> --run <SESSION_ID>`: Steps 1–3 at once;
 act on each `STOP:` and `NEXT:` line.
 
-1. It saves the current branch as `<branch-name>`. If on the base branch or the repo's default branch, **abort**: "You're on the base branch. Ship from a feature branch."
+1. It saves the current branch as `<branch-name>`: under jj, the change's bookmark, which it creates as `<prefix>/<change-id>` when the change has none, and which new commits on top keep extending. If the user meant a separate stacked PR, they put their own bookmark on the tip first (docs/JJ.md). If on the base branch or the repo's default branch, **abort**: "You're on the base branch. Ship from a feature branch."
 2. Uncommitted changes are always included; do not ask (`STATUS:`).
-3. It runs `git fetch origin <base>` first; if the fetch fails, stop: report the error and
+3. It runs `jj git fetch --branch <base>` first; if the fetch fails, stop: report the error and
    restore access. `DIFF:` is the stat and commit count.
 
 4. **Carry check.** An open PR prints `PR: #<n>` and its `gstack-ship-receipt carry --pr <n> --base <base> --dry-run` line.
@@ -136,7 +136,7 @@ not web services already deployed.
 
 ## Step 3: Merge the base branch (BEFORE tests)
 
-The preflight merges the fetched base (`git merge`) so tests and reviews cover the integrated code (`MERGE:`; `up to date` if nothing new; `skipped` under stamp-at-merge).
+The preflight rebases the branch onto the fetched base (`jj rebase -b @ -d <base>@origin`; jj records conflicts in the commits and the preflight lists them) so tests and reviews cover the integrated code (`MERGE:`; `up to date` if nothing new; `skipped` under stamp-at-merge).
 
 **Merge conflicts:** `MERGE:` names them. Auto-resolve simple ones (VERSION, schema.rb, CHANGELOG ordering). For complex or ambiguous conflicts, **STOP**: show the choices, ask via AskUserQuestion, wait for the answer before any edit; then commit and rerun the preflight.
 

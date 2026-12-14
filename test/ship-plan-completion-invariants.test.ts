@@ -175,7 +175,7 @@ describe('ship/SKILL.md — Plan Completion gate invariants', () => {
     const entry = fs.readFileSync(path.join(SHIP_DIR, 'SKILL.md'), 'utf8') + '\n' + fs.readFileSync(path.join(SHIP_DIR, 'sections/preflight.md'), 'utf8') + '\n' + fs.readFileSync(path.join(SHIP_DIR, 'sections/release-prep.md'), 'utf8') + '\n' + fs.readFileSync(path.join(SHIP_DIR, 'sections/verify-and-push.md'), 'utf8');
     expect(entry.indexOf('# Ship:')).toBeLessThan(entry.indexOf('## Step 0:'));
     const preflight = entry.slice(entry.indexOf('## Step 1:'), entry.indexOf('## Step 2:'));
-    expect(preflight).toContain('git fetch origin <base>');
+    expect(preflight).toContain('jj git fetch --branch <base>');   // gstack-jj: the fresh base comes from jj (docs/JJ.md)
     expect(preflight).toMatch(/fetch fails[^\n]+\bstop\b/i);
     expect(entry).not.toContain('auto-generate and commit, or flag');
     expect(entry).toContain('Step 15 commits those tests');

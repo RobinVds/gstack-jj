@@ -18,7 +18,8 @@ import { generateModelOverlay } from '../model-overlay';
  * prose, upgrade-check, brain-sync, and full AUQ templates live in opt-in
  * references/preamble-full.md (or --loadout full) and are never eagerly loaded.
  */
-export const HOT_PATH_PREAMBLE_MAX_BYTES = 1400;
+// gstack-jj: +500 bytes for the Version control (jj) line (docs/JJ.md).
+export const HOT_PATH_PREAMBLE_MAX_BYTES = 1900;
 export const HOT_PATH_GEMINI_OVERLAY_MAX_BYTES = 1200;
 export const FULL_PREAMBLE_REFERENCE_PATH = 'references/preamble-full.md';
 
@@ -45,6 +46,8 @@ export function generateHotPathPreambleStub(ctx: TemplateContext): string {
     'Probe;err/doc;cmd+rev,stderr,gaps,null=ok,1x',
     '## Ground Rules',
     `Ban:\`env\`,bare \`printenv\`,\`set\`/\`-x\`,\`export\`/\`-p\`/\`-n\`/\`$(...)\`,\`declare -p\`/\`-x\`,\`typeset -p\`,\`git config --list\`/\`-l\`,\`ps aux\`/\`-ef\`/\`-o args\`,\`docker top ... args\`,\`docker inspect\` Env;Use:git config --get,[ -n "\${NAME:-}" ] && echo set,${ctx.paths.binDir}/gstack-paths --get GSTACK_STATE_ROOT,gstack-pr-wait <n> --until green`,
+    '## Version control (jj)',
+    `JJ: ok: read with git (HEAD=@-), write only with jj: commit=\`jj commit -m M [paths]\`,amend=\`jj squash\`,update=\`jj git fetch --branch B\`+\`jj rebase -b @ -d B@origin\`,push=\`${ctx.paths.binDir}/gstack-vcs push BR\`,branch=\`gstack-vcs branch\`,base=\`gstack-vcs base\`,gh pr needs BR;never git add/commit/push/merge/rebase/stash/checkout/switch/reset/restore;\`jj undo\` reverts. JJ: missing: stop before commit/push/PR, ask for \`jj git init --colocate\``,
     '## Completion Status & Questions',
     'DONE/DONE_WITH_CONCERNS/BLOCKED/NEEDS_CONTEXT;last,PLAN MODE EXCEPTION;--outcome success|error|abort|unknown;--used-browse yes|no;E/S:err;RIFC:Full',
     '```bash',
