@@ -42,6 +42,15 @@ answer.
    else `gh api user`; cached in `~/.gstack/jj-bookmark-prefix`, lowercased), else
    the local part of jj's `user.email`.
 
+With nothing of yours above trunk yet (an empty, undescribed `@` on `main`, as
+when you plan before the first edit), the name is `<prefix>/<change-id of @>`:
+the change your edits will go into. Plan reviews, test plans and the review log
+are recorded under that name, so `/gstack-ship` finds them once you edit or
+`jj describe` that same change. Plan in the change you will build in: a
+`jj new` after planning starts a different branch, and the plan's reviews stay
+with the old name. `push` and `ensure-bookmark` still refuse while the change is
+empty.
+
 A teammate's bookmark below the tip is never "yours": work on top of it gets its
 own bookmark, and `gstack-vcs base` targets theirs (a stacked PR). To stack a new
 PR on **your own** pushed change, put a bookmark on the tip first

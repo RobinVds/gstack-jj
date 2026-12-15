@@ -51,11 +51,18 @@ const remoteHeads = (remote: string) => run('git', ['--git-dir', remote, 'for-ea
 const change = (dir: string, rev: string) => run('jj', ['log', '-r', rev, '--no-graph', '-T', 'change_id.short(12)'], dir);
 
 describe.skipIf(!HAS_JJ)('gstack-vcs', () => {
-  test('on trunk there is no branch and the base is the trunk bookmark', () => {
+  test('on trunk the branch is named after @, the change the work goes into, and nothing ships yet', () => {
     const { dir } = repo();
-    expect(vcs(dir, 'branch')).toBe('');
+    const wc = change(dir, '@');                      // empty @ on main: planning before the first edit
+    expect(vcs(dir, 'branch')).toBe(`me/${wc}`);
+    expect(vcs(dir, 'branch', '--existing')).toBe('');
     expect(vcs(dir, 'base')).toBe('main');
     expect(spawnSync(VCS, ['push'], { cwd: dir, env: env() }).status).not.toBe(0);
+    expect(spawnSync(VCS, ['ensure-bookmark'], { cwd: dir, env: env() }).status).not.toBe(0);
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'a\n');  // the first edit: same change, same branch
+    expect(vcs(dir, 'branch')).toBe(`me/${wc}`);
+    jj(dir, 'edit', '--ignore-immutable', 'main');    // @ is trunk itself: no branch
+    expect(vcs(dir, 'branch')).toBe('');
   });
 
   test('a first push creates <prefix>/<change-id> at the tip, whether the work is in @ or committed', () => {

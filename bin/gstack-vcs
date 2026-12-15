@@ -20,7 +20,9 @@
 #   gstack-vcs branch             the branch's bookmark: the tip's, else the nearest bookmark
 #                                 of yours below the tip (commits on top extend it, as in
 #                                 git); when there is none, the name `push` will create
-#                                 (<prefix>/<change-id>); empty when the tip is on trunk
+#                                 (<prefix>/<change-id>). With nothing of yours above trunk
+#                                 yet (planning before the first edit), the name of @, the
+#                                 change the work goes into; empty only when @ is on trunk
 #   gstack-vcs branch --existing  only a bookmark that exists on the tip, else empty
 #   gstack-vcs prefix             the bookmark prefix: $GSTACK_JJ_BOOKMARK_PREFIX, else
 #                                 the GitHub login (cached), else the jj user's email name
@@ -62,20 +64,22 @@ need_jj() {
 one() { "${JJ[@]}" log -r "$1" --no-graph -T "$2" 2>/dev/null | head -1; }
 
 # One jj query for the tip and the nearest bookmark of yours below it (see
-# branch_commit). Sets TIP_COMMIT, TIP_CHANGE, TIP_ON_TRUNK (1/0), TIP_BOOKMARKS
-# (comma-separated local bookmarks), MINE_COMMIT and MINE_BOOKMARKS; returns 1
-# when there is no tip (outside a jj repo).
+# branch_commit), plus @. Sets TIP_COMMIT, TIP_CHANGE, TIP_ON_TRUNK (1/0),
+# TIP_BOOKMARKS (comma-separated local bookmarks), MINE_COMMIT, MINE_BOOKMARKS,
+# WC_CHANGE and WC_ON_TRUNK (for @); returns 1 when there is no tip (outside a
+# jj repo).
 TIP_INFO_DONE=
 tip_info() {
   [ -n "$TIP_INFO_DONE" ] && { [ -n "$TIP_COMMIT" ]; return; }
-  TIP_INFO_DONE=1 TIP_COMMIT= TIP_CHANGE= TIP_ON_TRUNK=0 TIP_BOOKMARKS= MINE_COMMIT= MINE_BOOKMARKS=
+  TIP_INFO_DONE=1 TIP_COMMIT= TIP_CHANGE= TIP_ON_TRUNK=0 TIP_BOOKMARKS= MINE_COMMIT= MINE_BOOKMARKS= WC_CHANGE= WC_ON_TRUNK=0
   local kind c ch t bms
   while IFS=$'\t' read -r kind c ch t bms; do
     case "$kind" in
       *T*) TIP_COMMIT=$c TIP_CHANGE=$ch TIP_ON_TRUNK=$t TIP_BOOKMARKS=$bms ;;
     esac
     case "$kind" in *M*) MINE_COMMIT=$c MINE_BOOKMARKS=$bms ;; esac
-  done < <("${JJ[@]}" log -r 'gstack_tip | gstack_mine' --no-graph -T 'if(self.contained_in("gstack_tip"), "T", "") ++ if(self.contained_in("gstack_mine"), "M", "") ++ "\t" ++ commit_id ++ "\t" ++ change_id.short(12) ++ "\t" ++ if(self.contained_in("::trunk()"), "1", "0") ++ "\t" ++ local_bookmarks.map(|b| b.name()).join(",") ++ "\n"' 2>/dev/null)
+    case "$kind" in *W*) WC_CHANGE=$ch WC_ON_TRUNK=$t ;; esac
+  done < <("${JJ[@]}" log -r 'gstack_tip | gstack_mine | @' --no-graph -T 'if(self.contained_in("gstack_tip"), "T", "") ++ if(self.contained_in("gstack_mine"), "M", "") ++ if(self.current_working_copy(), "W", "") ++ "\t" ++ commit_id ++ "\t" ++ change_id.short(12) ++ "\t" ++ if(self.contained_in("::trunk()"), "1", "0") ++ "\t" ++ local_bookmarks.map(|b| b.name()).join(",") ++ "\n"' 2>/dev/null)
   [ -n "$TIP_COMMIT" ]
 }
 
@@ -153,7 +157,16 @@ branch() {
     git branch --show-current 2>/dev/null; return 0
   fi
   tip_info || need_jj
-  [ "$TIP_ON_TRUNK" = 1 ] && return 0
+  if [ "$TIP_ON_TRUNK" = 1 ]; then
+    # Nothing of yours above trunk yet, as when planning before the first edit:
+    # name the branch after @, the change the work goes into, so what a skill
+    # records now (plan reviews, test plans) is found again once @ has changes
+    # or a description and becomes the tip. Nothing exists to ship yet, so
+    # ensure-bookmark and push still refuse.
+    [ "$existing_only" = "--existing" ] && return 0
+    [ "$WC_ON_TRUNK" = 1 ] || [ -z "$WC_CHANGE" ] || echo "$(prefix)/$WC_CHANGE"
+    return 0
+  fi
   b=$(existing_bookmark)
   if [ -n "$b" ]; then
     [ "$b" = "$(trunk_name)" ] && return 0
